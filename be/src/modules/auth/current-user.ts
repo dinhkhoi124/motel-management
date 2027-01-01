@@ -5,6 +5,7 @@ export interface CurrentUser {
   sessionId: string
   userId: string
   propertyId: string
+  propertyName: string
   role: Role
   name: string
   mustChangePassword: boolean

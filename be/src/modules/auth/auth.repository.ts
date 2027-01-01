@@ -41,10 +41,11 @@ export class AuthRepository {
   async findSession(tokenHash: string, maxIdleDays: number): Promise<SessionRow | null> {
     const [row] = await this.db.query(
       `SELECT s.id AS "sessionId", s.user_id AS "userId", s.property_id AS "propertyId", m.role,
-              u.name, u.must_change_password AS "mustChangePassword", s.last_used_at AS "lastUsedAt"
+              u.name, p.name AS "propertyName", u.must_change_password AS "mustChangePassword", s.last_used_at AS "lastUsedAt"
          FROM sessions s
          JOIN property_members m ON m.property_id = s.property_id AND m.user_id = s.user_id
          JOIN users u ON u.id = s.user_id
+         JOIN properties p ON p.id = s.property_id
         WHERE s.token_hash = $1 AND u.disabled_at IS NULL
           AND s.last_used_at > now() - make_interval(days => $2)`,
       [tokenHash, maxIdleDays],

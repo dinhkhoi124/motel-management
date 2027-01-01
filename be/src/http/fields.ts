@@ -6,4 +6,9 @@ import { z } from 'zod'
 export const phone = z
   .string('required')
   .transform((text) => text.replace(/[\s.-]/g, '').replace(/^\+?84(?=\d{9}$)/, '0'))
-  .pipe(z.string().regex(/^0\d{9}$/, 'phone'))
+  .pipe(
+    z
+      .string()
+      .min(1, 'required')
+      .regex(/^0\d{9}$/, 'phone'),
+  )

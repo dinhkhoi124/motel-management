@@ -1,0 +1,41 @@
+import type { ReactNode } from 'react'
+
+const SHAPES = {
+  rooms: <path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6M3 20h18" />,
+  settings: (
+    <>
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="8" cy="17" r="2" />
+    </>
+  ),
+  back: <path d="M15 5l-7 7 7 7" />,
+  next: <path d="M9 5l7 7-7 7" />,
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+} satisfies Record<string, ReactNode>
+
+export type IconName = keyof typeof SHAPES
+
+export function Icon({ name }: { name: IconName }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="size-[22px] flex-none fill-none stroke-current stroke-[1.9]"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {SHAPES[name]}
+    </svg>
+  )
+}
+
+export function Logo() {
+  return (
+    <svg viewBox="0 0 36 36" aria-hidden="true" className="size-9 flex-none">
+      <rect width="36" height="36" rx="9" className="fill-primary" />
+      <path d="M8 17l10-8 10 8v11H8z" fill="#fff" />
+      <path d="M12 19h4v3h-4zM20 19h4v3h-4zM16 24h4v4h-4z" className="fill-primary" />
+    </svg>
+  )
+}

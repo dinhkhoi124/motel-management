@@ -38,6 +38,7 @@ To turn on AI, copy `infra/.env.example` to `infra/.env`, fill in `OPENAI_API_KE
 npm run setup   # once, installs the dependencies
 npm run db      # the API tests need PostgreSQL
 npm run check   # lint, type check and tests for the API and the web app
+npm run e2e     # browser tests, while npm run dev is running
 ```
 
 After changing dependencies, run `npm run dev` again so that Docker installs them.

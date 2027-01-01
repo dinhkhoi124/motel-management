@@ -48,6 +48,7 @@ test('a temporary password only opens the page to replace it', async () => {
   expect((await agent.get('/api/auth/me').expect(200)).body).toEqual({
     name: 'Người A',
     role: 'support',
+    propertyName: 'Nhà A',
     mustChangePassword: true,
   })
 
@@ -105,6 +106,14 @@ test('one network cannot try many phone numbers', async () => {
     Array.from({ length: 32 }, (_, i) => signIn(`09100000${10 + i}`, 'sai-roi', '203.0.113.5')),
   )
   expect(answers.filter((answer) => answer.status === 429)).toHaveLength(2)
+})
+
+test('says which fields are missing, without counting an attempt', async () => {
+  const [{ count: before }] = await db.query('SELECT count(*)::int FROM login_attempts')
+  const answer = await signIn(' ', '', '203.0.113.9').expect(400)
+  expect(answer.body).toEqual({ code: 'invalid', fields: { phone: 'required', password: 'required' } })
+  const [{ count }] = await db.query('SELECT count(*)::int FROM login_attempts')
+  expect(count).toBe(before)
 })
 
 test('an unknown phone number is answered like a wrong password', async () => {

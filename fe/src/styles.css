@@ -34,6 +34,8 @@
   --text-body: 1.0625rem;
   --text-title: 1.75rem;
 
+  --breakpoint-wide: 50rem;
+
   --radius-control: 10px;
   --radius-card: 14px;
   --radius-badge: 8px;
