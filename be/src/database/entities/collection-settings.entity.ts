@@ -23,6 +23,10 @@ export class CollectionSettings {
   @Column('text', { nullable: true })
   message: string | null
 
+  /** The last time that the list of the bank was compared. */
+  @Column('timestamptz', { name: 'bank_checked_at', nullable: true })
+  bankCheckedAt: Date | null
+
   @Column('timestamptz', { name: 'updated_at', default: () => 'now()' })
   updatedAt: Date
 

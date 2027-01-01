@@ -3,7 +3,7 @@ import { DataSource, type EntityManager, In } from 'typeorm'
 import { Payment } from '../../database/entities/payment.entity'
 
 export type NewPayment = Pick<Payment, 'propertyId' | 'invoiceId' | 'amount' | 'method' | 'paidOn'> &
-  Partial<Pick<Payment, 'id' | 'reversesId' | 'createdBy'>>
+  Partial<Pick<Payment, 'id' | 'reversesId' | 'transactionId' | 'createdBy'>>
 
 @Injectable()
 export class PaymentsRepository {

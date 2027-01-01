@@ -9,6 +9,7 @@ import {
   PrimaryGeneratedColumn,
   Unique,
 } from 'typeorm'
+import { BankTransaction } from './bank-transaction.entity'
 import { Invoice } from './invoice.entity'
 import { User } from './user.entity'
 
@@ -17,6 +18,8 @@ import { User } from './user.entity'
 @Unique('payments_property_id_key', ['propertyId', 'id'])
 @Unique('payments_reverses_key', ['reversesId'])
 @Index('payments_invoice_idx', ['invoiceId'])
+@Index('payments_transaction_idx', ['transactionId'])
+@Check('payments_transaction_check', "transaction_id IS NULL OR method = 'transfer'")
 @Check('payments_method_check', "method IN ('cash', 'transfer')")
 @Check(
   'payments_amount_check',
@@ -43,6 +46,9 @@ export class Payment {
 
   @Column('uuid', { name: 'reverses_id', nullable: true })
   reversesId: string | null
+
+  @Column('uuid', { name: 'transaction_id', nullable: true })
+  transactionId: string | null
 
   /** Empty when the bank told us. */
   @Column('uuid', { name: 'created_by', nullable: true })
@@ -72,6 +78,21 @@ export class Payment {
     { name: 'reverses_id', referencedColumnName: 'id', foreignKeyConstraintName: 'payments_reverses_fkey' },
   ])
   reverses?: Payment
+
+  @ManyToOne(() => BankTransaction)
+  @JoinColumn([
+    {
+      name: 'property_id',
+      referencedColumnName: 'propertyId',
+      foreignKeyConstraintName: 'payments_transaction_fkey',
+    },
+    {
+      name: 'transaction_id',
+      referencedColumnName: 'id',
+      foreignKeyConstraintName: 'payments_transaction_fkey',
+    },
+  ])
+  transaction?: BankTransaction
 
   @ManyToOne(() => User)
   @JoinColumn({ name: 'created_by', foreignKeyConstraintName: 'payments_user_fkey' })

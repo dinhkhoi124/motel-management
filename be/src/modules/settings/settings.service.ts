@@ -40,6 +40,19 @@ export class SettingsService {
     return (await this.repository.findByAccount(number))?.propertyId ?? null
   }
 
+  async accounts(): Promise<{ propertyId: string; accountNumber: string }[]> {
+    const all = await this.repository.withAccount()
+    return all.map(({ propertyId, accountNumber }) => ({ propertyId, accountNumber: accountNumber ?? '' }))
+  }
+
+  async bankCheckedAt(propertyId: string): Promise<Date | null> {
+    return (await this.repository.find(propertyId))?.bankCheckedAt ?? null
+  }
+
+  async markBankChecked(propertyId: string): Promise<void> {
+    await this.repository.markBankChecked(propertyId)
+  }
+
   async saveAccount(by: CurrentUser, { bin, number, name }: Omit<BankAccount, 'bank'>): Promise<void> {
     try {
       const values = { bankBin: bin, accountNumber: number, accountName: name }

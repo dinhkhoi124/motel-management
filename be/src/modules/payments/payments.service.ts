@@ -46,6 +46,8 @@ export class PaymentsService {
       amount: -payment.amount,
       method: payment.method,
       paidOn: today(),
+      // The money of a transfer waits for another bill again.
+      transactionId: payment.transactionId,
       reversesId: id,
       createdBy: userId,
     })

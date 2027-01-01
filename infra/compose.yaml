@@ -25,6 +25,8 @@ services:
       DATABASE_URL: postgresql://motel:motel@db:5432/motel
       # Not a secret: it only protects made-up data on a development machine.
       ID_NUMBER_KEY: bWFkZS11cCBrZXkgZm9yIGRldmVsb3BtZW50IG9ubHk=
+      SEPAY_WEBHOOK_SECRET: made-up-secret-for-development
+      SEPAY_API_KEY: ${SEPAY_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-}
       # File changes on a Windows drive are not announced to a container.

@@ -182,6 +182,49 @@ export class InvoicesService {
     })
   }
 
+  /** Also finds bills that were taken back. Tenants may still have their old code. */
+  withCodes(tx: EntityManager, propertyId: string, codes: string[]): Promise<Invoice[]> {
+    return this.repository.withCodes(tx, propertyId, codes)
+  }
+
+  async findActive(tx: EntityManager, propertyId: string, id: string): Promise<Invoice> {
+    const invoice = await this.find(propertyId, id, tx)
+    if (invoice.voidedAt) throw new ConflictException({ code: 'invoice_voided' })
+    return invoice
+  }
+
+  /**
+   * Shares a transfer out: the bill itself, then the unpaid ones of the same tenant from the oldest on. What is
+   * left stays with the bill, as credit for the next one. Without any bill, the money waits for a person.
+   */
+  async payTransfer(
+    tx: EntityManager,
+    { id, propertyId, leaseId, lease }: Invoice,
+    {
+      amount,
+      ...payment
+    }: { amount: number; paidOn: string; transactionId: string; createdBy: string | null },
+  ): Promise<void> {
+    await this.rooms.lock(tx, propertyId, lease?.roomId ?? '')
+    const bills = await this.repository.ofLeases(propertyId, [leaseId], tx)
+    // The bill may have been replaced since the tenant got its code.
+    const target = bills.find((bill) => bill.id === id) ?? bills.at(-1)
+    if (!target) return
+    const ids = bills.map((bill) => bill.id)
+    const paid = await this.payments.paid(propertyId, ids, tx)
+    const shares = new Map<string, number>()
+    let rest = amount
+    for (const bill of [target, ...bills.filter((one) => one !== target)]) {
+      const share = Math.min(rest, Math.max(0, bill.total - (paid.get(bill.id) ?? 0)))
+      shares.set(bill.id, share)
+      rest -= share
+    }
+    shares.set(target.id, (shares.get(target.id) ?? 0) + rest)
+    for (const [invoiceId, share] of shares)
+      if (share > 0)
+        await this.payments.add(tx, { ...payment, propertyId, invoiceId, amount: share, method: 'transfer' })
+  }
+
   async undoPayment(by: CurrentUser, id: string, paymentId: string): Promise<void> {
     await this.withInvoice(by, id, async (tx, invoice) => {
       const payment = await this.payments.undo(tx, by.propertyId, paymentId, by.userId)

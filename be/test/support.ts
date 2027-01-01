@@ -14,6 +14,8 @@ const server = process.env.DATABASE_URL ?? 'postgresql://motel:motel@127.0.0.1:5
 
 export const ID_NUMBER_KEY = Buffer.alloc(32, 7).toString('base64')
 
+export const SEPAY_WEBHOOK_SECRET = 'made-up-secret-for-the-tests'
+
 /** An empty database of its own for one test file, so files can run side by side. */
 export async function testDatabase(): Promise<{ url: string; drop: () => Promise<void> }> {
   const name = `test_${randomUUID().replaceAll('-', '')}`
@@ -43,9 +45,10 @@ export async function startApp(change: (builder: TestingModuleBuilder) => Testin
     ID_NUMBER_KEY,
     LOG_LEVEL: 'silent',
     TRUSTED_PROXIES: '1',
+    SEPAY_WEBHOOK_SECRET,
   })
   const module = await change(Test.createTestingModule({ imports: [AppModule.with(env)] })).compile()
-  const app = module.createNestApplication<NestExpressApplication>()
+  const app = module.createNestApplication<NestExpressApplication>({ rawBody: true })
   setup(app, env)
   await app.init()
   const stop = async () => {
