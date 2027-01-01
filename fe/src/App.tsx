@@ -2,6 +2,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider, useQuery }
 import { useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ApiError } from './api'
+import { ImportPage } from './import/ImportPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { StatusPage } from './pages/StatusPage'
 import { UsersPage } from './pages/UsersPage'
@@ -62,6 +63,7 @@ function SignedIn() {
         <Route path="phong/:id/cho-thue" element={<LeasePage />} />
         <Route path="phong/:id/hop-dong" element={<LeasePage edit />} />
         <Route path="cai-dat" element={<SettingsPage me={me} />} />
+        <Route path="phong/nhap-file" element={<ImportPage />} />
         <Route path="cai-dat/gia" element={<PricesPage />} />
         <Route path="cai-dat/nguoi-dung" element={me.role === 'support' ? <UsersPage /> : <SupportOnly />} />
         <Route path="*" element={<NotFound />} />

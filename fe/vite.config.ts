@@ -12,5 +12,10 @@ export default defineConfig({
     // File changes on a Windows drive are not announced to a container.
     watch: process.env.WATCH_POLLING ? { usePolling: true, interval: 500 } : undefined,
   },
-  test: { include: ['src/**/*.test.tsx'], environment: 'jsdom', restoreMocks: true, unstubGlobals: true },
+  test: {
+    include: ['src/**/*.test.{ts,tsx}'],
+    environment: 'jsdom',
+    restoreMocks: true,
+    unstubGlobals: true,
+  },
 })

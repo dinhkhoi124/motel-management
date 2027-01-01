@@ -15,6 +15,9 @@ const FIELD_TEXTS: Record<string, string> = {
   id_number: 'Số CCCD gồm 12 số',
   in_future: 'Ngày này chưa tới',
   month_closed: 'Tháng này không đổi giá được nữa',
+  room_occupied: 'Phòng này đã có người thuê',
+  room_repeated: 'Số phòng này có hai lần trong file',
+  room_taken: 'Phòng này đã có trong danh sách',
   too_large: 'Số này lớn quá, xem lại số 0',
   too_long: 'Nội dung quá dài',
 }

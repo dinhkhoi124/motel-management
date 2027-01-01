@@ -61,20 +61,21 @@ export class RoomsService {
     if (!(await this.repository.lock(tx, propertyId, id))) throw new NotFoundException({ code: 'not_found' })
   }
 
-  async add(by: CurrentUser, { code, rent, electricity, water }: RoomValues): Promise<string> {
-    return this.save(async (tx) => {
-      const roomId = await this.repository.insert(tx, { propertyId: by.propertyId, code, rent })
-      await this.meters.record(tx, {
-        propertyId: by.propertyId,
-        roomId,
-        kind: 'initial',
-        readOn: today(),
-        electricity,
-        water,
-      })
-      await this.audit.record(tx, by, 'room.add', roomId)
-      return roomId
-    })
+  add(by: CurrentUser, values: RoomValues): Promise<string> {
+    return this.repository.transaction((tx) => this.addIn(tx, by, values))
+  }
+
+  async addIn(
+    tx: EntityManager,
+    by: CurrentUser,
+    { code, rent, electricity, water }: RoomValues,
+  ): Promise<string> {
+    const { propertyId } = by
+    const roomId = await this.refuseTaken(this.repository.insert(tx, { propertyId, code, rent }))
+    const reading = { propertyId, roomId, kind: 'initial' as const, readOn: today(), electricity, water }
+    await this.meters.record(tx, reading)
+    await this.audit.record(tx, by, 'room.add', roomId)
+    return roomId
   }
 
   async change(
@@ -82,18 +83,18 @@ export class RoomsService {
     id: string,
     { code, rent, electricity, water }: Pick<RoomValues, 'code' | 'rent'> & Partial<RoomValues>,
   ): Promise<void> {
-    await this.save(async (tx) => {
+    await this.repository.transaction(async (tx) => {
       await this.lock(tx, by.propertyId, id)
-      await this.repository.update(tx, by.propertyId, id, { code, rent })
+      await this.refuseTaken(this.repository.update(tx, by.propertyId, id, { code, rent }))
       if (electricity !== undefined && water !== undefined)
         await this.meters.correctInitial(tx, by.propertyId, id, { electricity, water })
       await this.audit.record(tx, by, 'room.change', id)
     })
   }
 
-  private async save<T>(work: (tx: EntityManager) => Promise<T>): Promise<T> {
+  private async refuseTaken<T>(saving: Promise<T>): Promise<T> {
     try {
-      return await this.repository.transaction(work)
+      return await saving
     } catch (error) {
       if (isDuplicate(error, 'rooms_property_code_key')) throw new ConflictException({ code: 'room_taken' })
       throw error
