@@ -12,7 +12,10 @@ Use Ubuntu with at least 2 GB of RAM. Point the domain to the IP address of the 
 4. Create the folder `/opt/motel`, owned by that account.
 5. Copy [.env.example](../infra/server/.env.example) to `/opt/motel/.env`, fill in the values, then run `chmod 600` on it.
 
-Keep a copy of `BACKUP_PASSPHRASE` outside the server. Without it, no backup can be read.
+Keep a copy of `BACKUP_PASSPHRASE` and `ID_NUMBER_KEY` outside the server, in two different places:
+
+- Without `BACKUP_PASSPHRASE`, no backup can be read.
+- Without `ID_NUMBER_KEY`, the citizen ID numbers in the database and in every backup are lost. Never change it after the first tenant is entered.
 
 ## Turn on deployment in GitHub
 

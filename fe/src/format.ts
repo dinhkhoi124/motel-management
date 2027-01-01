@@ -18,3 +18,22 @@ export const numberOf = (text: string | undefined) => (text ? Number(text.replac
 
 /** 2027-01-31 as 31/01/2027. */
 export const dateText = (date: string) => date.split('-').reverse().join('/')
+
+const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' })
+
+/** Today in Vietnam as 2027-01-31, also when the phone is set to another time zone. */
+export const today = () => TODAY.format(new Date())
+
+export function addDays(date: string, days: number): string {
+  const moved = new Date(`${date}T00:00:00Z`)
+  moved.setUTCDate(moved.getUTCDate() + days)
+  return moved.toISOString().slice(0, 10)
+}
+
+export const dayBefore = (date: string) => addDays(date, -1)
+
+/** The same day next year. 29 February becomes 28 February. */
+export function yearAfter(date: string): string {
+  const next = `${Number(date.slice(0, 4)) + 1}${date.slice(4)}`
+  return date.endsWith('-02-29') ? next.replace('-29', '-28') : next
+}

@@ -12,6 +12,8 @@ import { setup } from '../src/setup'
 
 const server = process.env.DATABASE_URL ?? 'postgresql://motel:motel@127.0.0.1:5437/motel'
 
+export const ID_NUMBER_KEY = Buffer.alloc(32, 7).toString('base64')
+
 /** An empty database of its own for one test file, so files can run side by side. */
 export async function testDatabase(): Promise<{ url: string; drop: () => Promise<void> }> {
   const name = `test_${randomUUID().replaceAll('-', '')}`
@@ -36,7 +38,12 @@ export async function startApp(change: (builder: TestingModuleBuilder) => Testin
   const migrations = await new DataSource(databaseOptions(database.url)).initialize()
   await migrations.runMigrations()
   await migrations.destroy()
-  const env = readEnv({ DATABASE_URL: database.url, LOG_LEVEL: 'silent', TRUSTED_PROXIES: '1' })
+  const env = readEnv({
+    DATABASE_URL: database.url,
+    ID_NUMBER_KEY,
+    LOG_LEVEL: 'silent',
+    TRUSTED_PROXIES: '1',
+  })
   const module = await change(Test.createTestingModule({ imports: [AppModule.with(env)] })).compile()
   const app = module.createNestApplication<NestExpressApplication>()
   setup(app, env)

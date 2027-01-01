@@ -1,0 +1,179 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
+import type { EntityManager } from 'typeorm'
+import type { LeaseTerm } from '../../database/entities/lease-term.entity'
+import { isDuplicate } from '../../database/errors'
+import { dayAfter, today } from '../../dates'
+import { fieldProblem } from '../../http/field-problem'
+import { AuditService } from '../audit/audit.service'
+import type { CurrentUser } from '../auth/current-user'
+import { MetersService } from '../meters/meters.service'
+import { RoomsService } from '../rooms/rooms.service'
+import { TenantsService, type TenantValues } from '../tenants/tenants.service'
+import { LeasesRepository, type LeaseWithTerms } from './leases.repository'
+
+export interface Reading {
+  readOn: string
+  electricity: number
+  water: number
+}
+
+export interface LeaseValues extends TenantValues {
+  occupants: number
+  startedOn: string
+  endsOn: string
+  rent: number
+  deposit: number
+}
+
+@Injectable()
+export class LeasesService {
+  constructor(
+    private readonly repository: LeasesRepository,
+    private readonly rooms: RoomsService,
+    private readonly tenants: TenantsService,
+    private readonly meters: MetersService,
+    private readonly audit: AuditService,
+  ) {}
+
+  /** Every running lease of the property. */
+  async list(propertyId: string) {
+    const leases = await this.repository.running(propertyId)
+    return leases.map((lease) => {
+      const { first, last } = ends(lease)
+      const now = lease.terms.findLast(({ startsOn }) => startsOn <= today()) ?? first
+      return {
+        id: lease.id,
+        roomId: lease.roomId,
+        name: lease.tenant?.name,
+        phone: lease.tenant?.phone,
+        address: lease.tenant?.address,
+        idNumberLast4: lease.tenant?.idNumberLast4,
+        occupants: lease.occupants,
+        deposit: lease.deposit,
+        startedOn: lease.startedOn,
+        endsOn: last.endsOn,
+        rent: now.rent,
+        // A renewal that has not begun yet may have another rent.
+        nextRent: last.rent === now.rent ? null : { from: last.startsOn, rent: last.rent },
+      }
+    })
+  }
+
+  async add(by: CurrentUser, roomId: string, values: LeaseValues & Reading): Promise<string> {
+    return this.repository.transaction((tx) => this.addIn(tx, by, roomId, values))
+  }
+
+  async addIn(
+    tx: EntityManager,
+    by: CurrentUser,
+    roomId: string,
+    { readOn, electricity, water, ...values }: LeaseValues & Reading,
+  ): Promise<string> {
+    const { propertyId } = by
+    await this.rooms.lock(tx, propertyId, roomId)
+    await this.checkDates(tx, propertyId, roomId, values)
+    const tenantId = await this.tenants.add(tx, propertyId, values)
+    const { startedOn, endsOn, rent, deposit, occupants } = values
+    try {
+      const lease = { propertyId, roomId, tenantId, startedOn, deposit, occupants }
+      const leaseId = await this.repository.insert(tx, lease)
+      await this.repository.insertTerm(tx, { propertyId, leaseId, startsOn: startedOn, endsOn, rent })
+      await this.meters.moveIn(tx, propertyId, roomId, { readOn, electricity, water })
+      await this.audit.record(tx, by, 'lease.add', leaseId)
+      return leaseId
+    } catch (error) {
+      if (isDuplicate(error, 'leases_running_room_key'))
+        throw new ConflictException({ code: 'room_occupied' })
+      throw error
+    }
+  }
+
+  /** Corrects what was typed. The rent and the end belong to the newest term. */
+  async change(by: CurrentUser, id: string, values: LeaseValues, reading?: Reading): Promise<void> {
+    await this.withLease(by, id, async (tx, lease) => {
+      const { first, last } = ends(lease)
+      const { startedOn, endsOn, rent, deposit, occupants } = values
+      await this.checkDates(tx, by.propertyId, lease.roomId, values)
+      if (first !== last && startedOn >= first.endsOn) throw fieldProblem('startedOn', 'after_end')
+      if (endsOn <= last.startsOn && first !== last) throw fieldProblem('endsOn', 'before_start')
+      await this.tenants.change(tx, by.propertyId, lease.tenantId, values)
+      await this.repository.update(tx, by.propertyId, id, { startedOn, deposit, occupants })
+      if (first !== last) await this.repository.updateTerm(tx, first.id, { startsOn: startedOn })
+      await this.repository.updateTerm(tx, last.id, {
+        endsOn,
+        rent,
+        ...(first === last && { startsOn: startedOn }),
+      })
+      if (reading) await this.meters.correctMoveIn(tx, by.propertyId, lease.roomId, reading)
+      await this.audit.record(tx, by, 'lease.change', id)
+    })
+  }
+
+  /** The new term starts the day after the old one, also when the renewal is signed late. */
+  async renew(by: CurrentUser, id: string, values: { endsOn: string; rent: number }): Promise<void> {
+    await this.withLease(by, id, async (tx, lease) => {
+      const startsOn = dayAfter(ends(lease).last.endsOn)
+      // Also stops a second renewal from another phone with the same date.
+      if (values.endsOn <= startsOn) throw fieldProblem('endsOn', 'before_last_end')
+      await this.repository.insertTerm(tx, {
+        propertyId: by.propertyId,
+        leaseId: id,
+        startsOn,
+        ...values,
+      })
+      await this.audit.record(tx, by, 'lease.renew', id)
+    })
+  }
+
+  async end(
+    by: CurrentUser,
+    id: string,
+    { endedOn, electricity, water }: { endedOn: string; electricity: number; water: number },
+  ): Promise<void> {
+    await this.withLease(by, id, async (tx, lease) => {
+      if (endedOn > today()) throw fieldProblem('endedOn', 'in_future')
+      if (endedOn < lease.startedOn) throw fieldProblem('endedOn', 'before_start')
+      const reading = { readOn: endedOn, electricity, water }
+      await this.meters.moveOut(tx, by.propertyId, lease.roomId, reading)
+      await this.repository.update(tx, by.propertyId, id, { endedOn })
+      await this.audit.record(tx, by, 'lease.end', id)
+    })
+  }
+
+  /** Two phones that change the same room take turns. */
+  private async withLease(
+    by: CurrentUser,
+    id: string,
+    work: (tx: EntityManager, lease: LeaseWithTerms) => Promise<void>,
+  ): Promise<void> {
+    const find = async (tx?: EntityManager) => {
+      const [lease] = await this.repository.running(by.propertyId, id, tx)
+      if (!lease) throw new NotFoundException({ code: 'not_found' })
+      return lease
+    }
+    const { roomId } = await find()
+    await this.repository.transaction(async (tx) => {
+      await this.rooms.lock(tx, by.propertyId, roomId)
+      // Read again, because the other phone may have been first.
+      await work(tx, await find(tx))
+    })
+  }
+
+  private async checkDates(
+    tx: EntityManager,
+    propertyId: string,
+    roomId: string,
+    { startedOn, endsOn }: Pick<LeaseValues, 'startedOn' | 'endsOn'>,
+  ): Promise<void> {
+    if (endsOn <= startedOn) throw fieldProblem('endsOn', 'before_start')
+    const lastEnd = await this.repository.lastEnd(tx, propertyId, roomId)
+    if (lastEnd && startedOn < lastEnd) throw fieldProblem('startedOn', 'before_last_tenant')
+  }
+}
+
+function ends({ terms }: LeaseWithTerms): { first: LeaseTerm; last: LeaseTerm } {
+  const first = terms[0]
+  const last = terms.at(-1)
+  if (!first || !last) throw new Error('A lease without terms')
+  return { first, last }
+}

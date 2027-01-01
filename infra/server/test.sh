@@ -6,7 +6,7 @@ work=$(mktemp -d)
 export PROJECT=motel-test SKIP_PULL=1 HTTP_PORT=8371 HTTPS_PORT=8372
 cp "$source"/{compose.yaml,deploy.sh,backup.sh,restore.sh} "$work"
 cd "$work"
-printf 'SITE_ADDRESS=:80\nDB_PASSWORD=test\nBACKUP_PASSPHRASE=test\n' > .env
+printf 'SITE_ADDRESS=:80\nDB_PASSWORD=test\nBACKUP_PASSPHRASE=test\nID_NUMBER_KEY=bWFkZS11cCBrZXkgZm9yIGRldmVsb3BtZW50IG9ubHk=\n' > .env
 
 clean() { TAG=one docker compose --profile migrate down -v --remove-orphans > /dev/null 2>&1; rm -rf "$work"; }
 trap clean EXIT

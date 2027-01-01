@@ -1,0 +1,68 @@
+import { Injectable } from '@nestjs/common'
+import { DataSource, type EntityManager, IsNull, Not } from 'typeorm'
+import { Lease } from '../../database/entities/lease.entity'
+import { LeaseTerm } from '../../database/entities/lease-term.entity'
+
+export type LeaseWithTerms = Lease & { terms: LeaseTerm[] }
+
+@Injectable()
+export class LeasesRepository {
+  constructor(private readonly db: DataSource) {}
+
+  transaction<T>(work: (tx: EntityManager) => Promise<T>): Promise<T> {
+    return this.db.transaction(work)
+  }
+
+  /** Leases that have not ended, with their terms in order. */
+  async running(propertyId: string, id?: string, tx: EntityManager = this.db.manager) {
+    const leases = await tx
+      .createQueryBuilder(Lease, 'lease')
+      .innerJoinAndSelect('lease.tenant', 'tenant')
+      .leftJoinAndMapMany('lease.terms', LeaseTerm, 'term', 'term.leaseId = lease.id')
+      .where('lease.propertyId = :propertyId AND lease.endedOn IS NULL', { propertyId })
+      .andWhere(id ? 'lease.id = :id' : 'TRUE', { id })
+      .orderBy('term.startsOn')
+      .getMany()
+    return leases as LeaseWithTerms[]
+  }
+
+  async lastEnd(tx: EntityManager, propertyId: string, roomId: string): Promise<string | null> {
+    const last = await tx.findOne(Lease, {
+      where: { propertyId, roomId, endedOn: Not(IsNull()) },
+      order: { endedOn: 'DESC' },
+    })
+    return last?.endedOn ?? null
+  }
+
+  async insert(
+    tx: EntityManager,
+    lease: Pick<Lease, 'propertyId' | 'roomId' | 'tenantId' | 'startedOn' | 'deposit' | 'occupants'>,
+  ): Promise<string> {
+    const { identifiers } = await tx.insert(Lease, lease)
+    return identifiers[0]?.id
+  }
+
+  async update(
+    tx: EntityManager,
+    propertyId: string,
+    id: string,
+    values: Partial<Pick<Lease, 'startedOn' | 'endedOn' | 'deposit' | 'occupants'>>,
+  ): Promise<void> {
+    await tx.update(Lease, { propertyId, id }, values)
+  }
+
+  async insertTerm(
+    tx: EntityManager,
+    term: Pick<LeaseTerm, 'propertyId' | 'leaseId' | 'startsOn' | 'endsOn' | 'rent'>,
+  ): Promise<void> {
+    await tx.insert(LeaseTerm, term)
+  }
+
+  async updateTerm(
+    tx: EntityManager,
+    id: string,
+    values: Partial<Pick<LeaseTerm, 'startsOn' | 'endsOn' | 'rent'>>,
+  ): Promise<void> {
+    await tx.update(LeaseTerm, id, values)
+  }
+}

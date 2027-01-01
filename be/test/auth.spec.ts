@@ -5,7 +5,7 @@ import type { DataSource } from 'typeorm'
 import { AppModule } from '../src/app.module'
 import { readEnv } from '../src/config/env'
 import { UsersService } from '../src/modules/users/users.service'
-import { PASSWORD, signedIn, startApp } from './support'
+import { ID_NUMBER_KEY, PASSWORD, signedIn, startApp } from './support'
 
 let app: NestExpressApplication
 let db: DataSource
@@ -21,7 +21,8 @@ const signIn = (phone: string, password: string, address = '203.0.113.1') =>
   http().post('/api/auth/sign-in').set('X-Forwarded-For', address).send({ phone, password })
 
 test('every route except sign-in and health needs a session', async () => {
-  const routes = AppModule.with(readEnv({ DATABASE_URL: 'postgresql://unused' })).controllers ?? []
+  const routes =
+    AppModule.with(readEnv({ DATABASE_URL: 'postgresql://unused', ID_NUMBER_KEY })).controllers ?? []
   const open: string[] = []
   for (const route of routes) {
     for (const name of Object.getOwnPropertyNames(route.prototype)) {
