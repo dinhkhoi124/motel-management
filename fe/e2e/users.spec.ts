@@ -23,6 +23,7 @@ test('adds an owner, then signs their lost phone out', async ({ page, browser })
   await other.getByLabel('Mật khẩu mới, ít nhất 8 ký tự').fill(PASSWORD)
   await other.getByLabel('Nhập lại').fill(PASSWORD)
   await other.getByRole('button', { name: 'Lưu và vào web' }).click()
+  await expect(other.getByRole('navigation', { name: 'Menu chính' })).toBeVisible()
   await other.goto('/cai-dat/nguoi-dung')
   await expect(other.getByRole('heading', { name: 'Tài khoản này không xem được phần này' })).toBeVisible()
 
