@@ -18,6 +18,12 @@ npm run dev
 
 Open http://localhost:5370. The app reloads when you edit code in `be/src` or `fe/src`. Stop it with `npm run stop`. The data is kept.
 
+The first time, create an account while it runs. The command shows a temporary password once:
+
+```sh
+docker compose -f infra/compose.yaml exec be npm run property:create -- "Test house" "Your name" 0900000370
+```
+
 | Service | Address |
 | --- | --- |
 | Web app | http://localhost:5370 |

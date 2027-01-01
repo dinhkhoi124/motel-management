@@ -1,4 +1,5 @@
 import { type DynamicModule, Module } from '@nestjs/common'
+import { APP_GUARD } from '@nestjs/core'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { LoggerModule } from 'nestjs-pino'
 import { ENV, type Env } from './config/env'
@@ -7,10 +8,17 @@ import { AI_CLIENT } from './modules/ai/ai.client'
 import { AiRepository } from './modules/ai/ai.repository'
 import { AiService } from './modules/ai/ai.service'
 import { OpenAiClient } from './modules/ai/openai.client'
+import { AuthController } from './modules/auth/auth.controller'
+import { AuthGuard } from './modules/auth/auth.guard'
+import { AuthRepository } from './modules/auth/auth.repository'
+import { AuthRoute } from './modules/auth/auth.route'
+import { AuthService } from './modules/auth/auth.service'
 import { HealthController } from './modules/health/health.controller'
 import { HealthRepository } from './modules/health/health.repository'
 import { HealthRoute } from './modules/health/health.route'
 import { HealthService } from './modules/health/health.service'
+import { UsersRepository } from './modules/users/users.repository'
+import { UsersService } from './modules/users/users.service'
 
 @Module({})
 // biome-ignore lint/complexity/noStaticOnlyClass: a Nest module needs a class
@@ -29,7 +37,7 @@ export class AppModule {
         }),
       ],
       // Nest calls the classes with HTTP decorators controllers. Here they are the routes.
-      controllers: [HealthRoute],
+      controllers: [AuthRoute, HealthRoute],
       providers: [
         { provide: ENV, useValue: env },
         {
@@ -41,9 +49,15 @@ export class AppModule {
         },
         AiRepository,
         AiService,
+        { provide: APP_GUARD, useClass: AuthGuard },
+        AuthController,
+        AuthRepository,
+        AuthService,
         HealthController,
         HealthRepository,
         HealthService,
+        UsersRepository,
+        UsersService,
       ],
     }
   }

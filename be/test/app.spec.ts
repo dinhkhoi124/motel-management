@@ -1,15 +1,10 @@
 import { jest } from '@jest/globals'
 import type { NestExpressApplication } from '@nestjs/platform-express'
-import { Test } from '@nestjs/testing'
 import request from 'supertest'
-import { DataSource } from 'typeorm'
-import { AppModule } from '../src/app.module'
-import { readEnv } from '../src/config/env'
-import { databaseOptions } from '../src/database/options'
+import type { DataSource } from 'typeorm'
 import { AI_CLIENT, type AiClient } from '../src/modules/ai/ai.client'
 import { AiService } from '../src/modules/ai/ai.service'
-import { setup } from '../src/setup'
-import { testDatabase } from './support'
+import { startApp } from './support'
 
 const write = jest.fn<AiClient['write']>()
 const reminder = {
@@ -20,30 +15,15 @@ const reminder = {
 }
 const answer = (text: string) => ({ text, model: 'test-model', inputTokens: 10, outputTokens: 5 })
 
-let database: Awaited<ReturnType<typeof testDatabase>>
 let app: NestExpressApplication
 let db: DataSource
+let stop: () => Promise<void>
 
 beforeAll(async () => {
-  database = await testDatabase()
-  const migrations = await new DataSource(databaseOptions(database.url)).initialize()
-  await migrations.runMigrations()
-  await migrations.destroy()
-  const env = readEnv({ DATABASE_URL: database.url, LOG_LEVEL: 'silent' })
-  const module = await Test.createTestingModule({ imports: [AppModule.with(env)] })
-    .overrideProvider(AI_CLIENT)
-    .useValue({ write })
-    .compile()
-  app = module.createNestApplication<NestExpressApplication>()
-  setup(app, env)
-  await app.init()
-  db = app.get(DataSource)
+  ;({ app, db, stop } = await startApp((builder) => builder.overrideProvider(AI_CLIENT).useValue({ write })))
 })
 
-afterAll(async () => {
-  await app?.close()
-  await database?.drop()
-})
+afterAll(() => stop?.())
 
 describe('ai', () => {
   const lastRun = async () =>
