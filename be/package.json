@@ -15,6 +15,8 @@
     "migration:run": "npm run typeorm -- migration:run",
     "migration:revert": "npm run typeorm -- migration:revert",
     "migration:deploy": "typeorm migration:run -d dist/database/data-source.js",
+    "preproperty:create": "nest build -p tsconfig.build.json",
+    "property:create": "node dist/create-property.js",
     "ai:check": "nest build -p tsconfig.build.json && node dist/check-ai.js"
   },
   "dependencies": {

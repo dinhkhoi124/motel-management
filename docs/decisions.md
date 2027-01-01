@@ -12,6 +12,12 @@ Template:
 - **Trade-off:** …
 ```
 
+## 2027-01-02: Sessions in the database, passwords with the built-in Argon2id
+
+- **Decision:** a random token in an `HttpOnly` cookie, with only its hash in the database. Passwords use the Argon2id of Node, without another dependency. Every route is closed unless it is marked `@Public()`.
+- **Reason:** losing a phone must be solved by ending its session at once, which a self-contained token such as a JWT cannot do.
+- **Trade-off:** one more query per request, and the hashing code is ours to keep up to date.
+
 ## 2027-01-01: Four API layers, registered in one place
 
 - **Decision:** every feature has a route, a controller, a service and a repository. Only `app.module.ts` registers them.

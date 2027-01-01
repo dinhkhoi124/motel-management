@@ -28,6 +28,18 @@ In Settings → Secrets and variables → Actions → Variables, add `DEPLOY_ENA
 
 Each deployment runs CI, builds, backs up, runs the migrations and starts the new version. If the new version does not respond, the server returns to the previous one. Migrations are not undone automatically.
 
+## Create the first account
+
+There is no sign-up page. After the first deployment, create the property and its support account on the VPS:
+
+```sh
+cd /opt/motel
+export TAG=$(cat .release)
+docker compose exec api node dist/create-property.js "<property name>" "<your name>" <phone number>
+```
+
+The command shows a temporary password once. Sign in with it and choose your own.
+
 ## Back up
 
 Run `crontab -e` on the VPS to back up at 2 a.m. server time:
