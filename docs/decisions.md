@@ -12,6 +12,12 @@ Template:
 - **Trade-off:** …
 ```
 
+## 2027-01-01: Four API layers, registered in one place
+
+- **Decision:** every feature has a route, a controller, a service and a repository. Only `app.module.ts` registers them.
+- **Reason:** each file has one clear job, and there is a single place to see what the API contains.
+- **Trade-off:** one more file per feature than usual in NestJS, and `app.module.ts` grows with the API.
+
 ## 2027-01-01: English in the repository, Vietnamese in the product
 
 - **Decision:** documents, code and pull requests are in English. The interface and messages to tenants are in Vietnamese.

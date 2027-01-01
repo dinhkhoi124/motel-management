@@ -56,7 +56,18 @@ State anything that could not be tested in the pull request.
 
 ## Architecture
 
-- The API has three layers: controller → service → repository. Each layer calls only the next one. A module calls only the services of other modules. The linter rejects violations.
+- The API has four layers, and every feature follows the same flow: route → controller → service → repository. Each layer calls only the next one.
+
+  | Layer | File | Responsibility |
+  | --- | --- | --- |
+  | Route | `<feature>.route.ts` | Path, HTTP method, guards and input validation. No logic |
+  | Controller | `<feature>.controller.ts` | Turns the request into a service call and shapes the response |
+  | Service | `<feature>.service.ts` | Business rules and transactions |
+  | Repository | `<feature>.repository.ts` | Database queries only |
+
+- In NestJS, the route file holds the class with `@Controller()` and the HTTP decorators. The controller is a plain `@Injectable()` class that the route calls.
+- `be/src/app.module.ts` is the only place that registers routes, controllers, services and repositories. Do not create a `<feature>.module.ts` file.
+- A feature calls only the services of other features, never their repositories.
 - Business logic lives in services, so that a future chatbot can reuse it.
 - Only `be/src/modules/ai/openai.client.ts` knows who the AI provider is.
 - The browser calls only the API, never OpenAI or the bank directly.
