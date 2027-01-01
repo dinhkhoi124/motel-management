@@ -7,9 +7,10 @@ export default defineConfig({
   server: {
     port: 5370,
     strictPort: true,
-    proxy: { '/api': process.env.API_URL ?? 'http://127.0.0.1:8370' },
+    // The API compares Host with Origin to refuse other sites, so Host stays as the browser sent it.
+    proxy: { '/api': { target: process.env.API_URL ?? 'http://127.0.0.1:8370', changeOrigin: false } },
     // File changes on a Windows drive are not announced to a container.
     watch: process.env.WATCH_POLLING ? { usePolling: true, interval: 500 } : undefined,
   },
-  test: { environment: 'jsdom', restoreMocks: true, unstubGlobals: true },
+  test: { include: ['src/**/*.test.tsx'], environment: 'jsdom', restoreMocks: true, unstubGlobals: true },
 })

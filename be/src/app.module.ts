@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { type DynamicModule, Module } from '@nestjs/common'
 import { APP_GUARD } from '@nestjs/core'
 import { TypeOrmModule } from '@nestjs/typeorm'
@@ -31,6 +32,12 @@ export class AppModule {
         LoggerModule.forRoot({
           pinoHttp: {
             level: env.LOG_LEVEL,
+            // Error pages show this ID, so that the matching log line can be found.
+            genReqId: (_, response) => {
+              const id = randomUUID().slice(0, 8)
+              response.setHeader('X-Request-Id', id)
+              return id
+            },
             redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
             autoLogging: { ignore: (req) => req.url === '/api/health' },
           },

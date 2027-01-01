@@ -1,0 +1,60 @@
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { ApiError } from './api'
+import { SettingsPage } from './pages/SettingsPage'
+import { StatusPage } from './pages/StatusPage'
+import { Shell } from './Shell'
+import { FirstPassword, SignIn } from './session/SignIn'
+import { endSession, meQuery } from './session/session'
+import { LoadFailed, Loading, NotFound } from './ui/Page'
+
+function createQueries(): QueryClient {
+  const onError = (error: Error) => {
+    // The session ended somewhere else. The sign-in form takes the place of the page.
+    if (error instanceof ApiError && error.status === 401) endSession(queries, true)
+  }
+  const queries: QueryClient = new QueryClient({
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
+    defaultOptions: {
+      queries: {
+        staleTime: 30 * 1000,
+        retry: (count, error) =>
+          count < 2 && error instanceof ApiError && (error.status === 0 || error.status >= 500),
+      },
+    },
+  })
+  return queries
+}
+
+export function App() {
+  const [queries] = useState(createQueries)
+  return (
+    <QueryClientProvider client={queries}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/he-thong" element={<StatusPage />} />
+          <Route path="*" element={<SignedIn />} />
+        </Routes>
+      </BrowserRouter>
+    </QueryClientProvider>
+  )
+}
+
+function SignedIn() {
+  const { data: me, error, refetch } = useQuery(meQuery)
+  if (error && !me) return <LoadFailed error={error} onRetry={refetch} />
+  if (me === undefined) return <Loading />
+  if (me === null) return <SignIn />
+  if (me.mustChangePassword) return <FirstPassword />
+  return (
+    <Routes>
+      <Route element={<Shell me={me} />}>
+        <Route index element={<Navigate to="/cai-dat" replace />} />
+        <Route path="cai-dat" element={<SettingsPage />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  )
+}

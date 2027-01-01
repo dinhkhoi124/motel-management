@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { type Health, readHealth } from './health'
 
-// Shows that the parts reach each other. The real screens replace it once the design is approved.
+// Shows that the parts reach each other. It opens without signing in, because sign-in may be what is broken.
 export function StatusPage() {
   const [health, setHealth] = useState<Health | null>()
   const [attempt, setAttempt] = useState(0)
@@ -41,6 +41,9 @@ export function StatusPage() {
       >
         Kiểm tra lại
       </button>
+      <a href="/" className="mt-3 flex min-h-12 items-center justify-center font-semibold text-primary">
+        Về trang chính
+      </a>
     </main>
   )
 }

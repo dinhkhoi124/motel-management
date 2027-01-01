@@ -17,7 +17,12 @@ export class AuthController {
   }
 
   me(user: CurrentUser) {
-    return { name: user.name, role: user.role, mustChangePassword: user.mustChangePassword }
+    return {
+      name: user.name,
+      role: user.role,
+      propertyName: user.propertyName,
+      mustChangePassword: user.mustChangePassword,
+    }
   }
 
   async setPassword(user: CurrentUser, body: NewPasswordBody): Promise<void> {

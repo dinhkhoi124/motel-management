@@ -61,6 +61,7 @@ describe('health', () => {
     const response = await request(app.getHttpServer()).get('/api/health').expect(200)
     expect(response.body).toEqual({ version: 'dev', ai: 'off', database: 'up' })
     expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.headers['x-request-id']).toMatch(/^[0-9a-f]{8}$/)
   })
 
   test('answers 503 when the database is gone', async () => {
