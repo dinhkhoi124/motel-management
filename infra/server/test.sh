@@ -19,6 +19,9 @@ expect "$(version)" one 'first installation'
 page=$(curl -fs "http://127.0.0.1:$HTTP_PORT/any/page")
 case $page in *'id="root"'*) echo 'ok   a page address opens the web app' ;; *) echo 'FAIL no web app' >&2; exit 1 ;; esac
 
+page=$(curl -s "http://127.0.0.1:$HTTP_PORT/h/wrong")
+case $page in *'Không tìm thấy hóa đơn'*) echo 'ok   the page of a tenant comes from the API' ;; *) echo 'FAIL no page of a tenant' >&2; exit 1 ;; esac
+
 query "INSERT INTO ai_runs (purpose, status, duration_ms) VALUES ('kept', 'ai', 1)" > /dev/null
 bash deploy.sh two
 expect "$(version)" two 'update'

@@ -26,10 +26,13 @@ export class SettingsService {
     return { account, message, defaultMessage: DEFAULT_MESSAGE, banks: BANKS }
   }
 
-  async find(propertyId: string): Promise<{ account: BankAccount | null; message: string }> {
+  async find(
+    propertyId: string,
+  ): Promise<{ property: string; account: BankAccount | null; message: string }> {
     const settings = await this.repository.find(propertyId)
     const { bankBin: bin, accountNumber: number, accountName: name } = settings ?? {}
     return {
+      property: await this.repository.propertyName(propertyId),
       account: bin && number && name ? { bin, bank: BANKS[bin] ?? '', number, name } : null,
       message: settings?.message ?? DEFAULT_MESSAGE,
     }

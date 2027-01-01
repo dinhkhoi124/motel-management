@@ -2,7 +2,9 @@
 {$SITE_ADDRESS} {
 	encode zstd gzip
 
-	handle /api/* {
+	# The page of a tenant also comes from the API.
+	@api path /api/* /h/*
+	handle @api {
 		reverse_proxy api:8370
 	}
 
