@@ -1,13 +1,18 @@
+import { randomBytes } from 'node:crypto'
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import type { EntityManager } from 'typeorm'
 import type { Invoice } from '../../database/entities/invoice.entity'
-import { addMonths } from '../../dates'
+import { addMonths, today } from '../../dates'
 import { fieldProblem } from '../../http/field-problem'
 import { AuditService } from '../audit/audit.service'
 import type { CurrentUser } from '../auth/current-user'
-import { type Bill, line, withRounding } from '../billing/bill'
+import { type Bill, line, totalUp } from '../billing/bill'
 import { MetersService } from '../meters/meters.service'
+import { PaymentsService } from '../payments/payments.service'
 import { byCode, RoomsService } from '../rooms/rooms.service'
+import { fillMessage } from '../settings/message'
+import { SettingsService } from '../settings/settings.service'
+import { newCode } from './code'
 import { InvoicesRepository } from './invoices.repository'
 
 /** The day of the next month until which a bill is paid. */
@@ -19,25 +24,84 @@ export class InvoicesService {
     private readonly repository: InvoicesRepository,
     private readonly rooms: RoomsService,
     private readonly meters: MetersService,
+    private readonly payments: PaymentsService,
+    private readonly settings: SettingsService,
     private readonly audit: AuditService,
   ) {}
 
   async list(propertyId: string, month: string) {
-    const invoices = await this.repository.ofMonth(propertyId, `${month}-01`)
-    return invoices.map(summary).sort((a, b) => byCode({ code: a.room }, { code: b.room }))
+    return this.summaries(propertyId, await this.repository.ofMonth(propertyId, `${month}-01`))
+  }
+
+  /** Every bill that still needs money, whatever its month is. */
+  async unpaid(propertyId: string) {
+    return this.summaries(propertyId, await this.repository.unpaid(propertyId))
   }
 
   async get(propertyId: string, id: string) {
     const invoice = await this.find(propertyId, id)
     const replacement = invoice.voidedAt && (await this.repository.findReplacement(propertyId, id))
+    const [view] = await this.summaries(propertyId, [invoice])
+    if (!view) throw new Error('A bill without a summary')
+    const older = invoice.voidedAt ? [] : await this.older(invoice)
     return {
-      ...summary(invoice),
-      dueOn: invoice.dueOn,
+      ...view,
+      phone: invoice.lease?.tenant?.phone ?? '',
+      code: invoice.code,
+      token: invoice.token,
       createdAt: invoice.createdAt,
       voidedAt: invoice.voidedAt,
       replacedBy: replacement?.id ?? null,
       lines: linesOf(invoice),
+      older,
+      payments: await this.payments.history(propertyId, id),
+      message: await this.message(invoice, view.left + sumOf(older)),
     }
+  }
+
+  /** Earlier bills of the same tenant that are not paid. They are collected together with this one. */
+  async older({ propertyId, leaseId, month }: Invoice, tx?: EntityManager) {
+    const unpaid = await this.repository.unpaid(propertyId, leaseId, tx)
+    const before = unpaid.filter((one) => one.month < month)
+    return (await this.summaries(propertyId, before, tx)).map(({ id, month, left }) => ({ id, month, left }))
+  }
+
+  /** The text for the tenant. The web app puts its own address in place of {link}. */
+  private async message(invoice: Invoice, amount: number): Promise<string> {
+    const { message } = await this.settings.find(invoice.propertyId)
+    const tenant = invoice.lease?.tenant
+    return fillMessage(message, {
+      gọi: tenant?.address ?? '',
+      tên: tenant?.name.split(' ').at(-1) ?? '',
+      phòng: invoice.roomCode,
+      tháng: String(Number(invoice.month.slice(5, 7))),
+      tiền: `${new Intl.NumberFormat('vi-VN').format(amount)}đ`,
+      hạn: invoice.dueOn.split('-').reverse().join('/'),
+      link: '{link}',
+    })
+  }
+
+  private async summaries(propertyId: string, invoices: Invoice[], tx?: EntityManager) {
+    const ids = invoices.map(({ id }) => id)
+    const paid = await this.payments.paid(propertyId, ids, tx)
+    return invoices
+      .map((invoice) => summary(invoice, paid.get(invoice.id) ?? 0))
+      .sort((a, b) => byCode({ code: a.room }, { code: b.room }) || (a.month < b.month ? -1 : 1))
+  }
+
+  /**
+   * What each tenant has paid too much and can use for the next bill: everything above the total of a bill, less
+   * what other bills have already taken off.
+   */
+  async credits(propertyId: string, invoices: Invoice[], tx?: EntityManager): Promise<Map<string, number>> {
+    const ids = invoices.map(({ id }) => id)
+    const paid = await this.payments.paid(propertyId, ids, tx)
+    const credits = new Map<string, number>()
+    for (const invoice of invoices) {
+      const extra = Math.max(0, (paid.get(invoice.id) ?? 0) - invoice.total)
+      credits.set(invoice.leaseId, (credits.get(invoice.leaseId) ?? 0) + extra - creditIn(invoice))
+    }
+    return credits
   }
 
   /** The bills that count, the oldest first. */
@@ -58,7 +122,7 @@ export class InvoicesService {
     { lines, total }: Bill,
   ): Promise<void> {
     const dueOn = `${addMonths(month, 1)}-${DUE_DAY}`
-    const values = { ...invoice, propertyId: by.propertyId, month: `${month}-01`, dueOn, total }
+    const values = { ...invoice, propertyId: by.propertyId, month: `${month}-01`, dueOn, total, ...keys() }
     const id = await this.repository.insert(tx, values, lines)
     await this.audit.record(tx, by, 'invoice.create', id)
   }
@@ -66,11 +130,14 @@ export class InvoicesService {
   /** Adds a line to the bill. The old bill stays as it was sent, and a new one takes its place. */
   async adjust(by: CurrentUser, id: string, change: { label: string; amount: number }): Promise<string> {
     return this.withInvoice(by, id, async (tx, invoice) => {
-      const { lines, total } = withRounding([...linesOf(invoice), line({ kind: 'other', ...change })])
+      await this.refusePaid(tx, invoice)
+      const credit = (await this.creditOf(tx, invoice)) + creditIn(invoice)
+      const { lines, total } = totalUp([...linesOf(invoice), line({ kind: 'other', ...change })], credit)
       if (total < 0) throw fieldProblem('amount', 'above_total')
       const { propertyId, leaseId, roomCode, month, dueOn, readingId } = invoice
       await this.repository.markVoid(tx, id)
-      const values = { propertyId, leaseId, roomCode, month, dueOn, readingId, total, replacesId: id }
+      const same = { propertyId, leaseId, roomCode, month, dueOn, readingId }
+      const values = { ...same, ...keys(), total, replacesId: id }
       const newId = await this.repository.insert(tx, values, lines)
       await this.audit.record(tx, by, 'invoice.adjust', newId)
       return newId
@@ -80,6 +147,7 @@ export class InvoicesService {
   /** Takes the bill back, so that its meter numbers can be corrected. */
   async void(by: CurrentUser, id: string): Promise<void> {
     await this.withInvoice(by, id, async (tx, invoice) => {
+      await this.refusePaid(tx, invoice)
       const all = await this.repository.ofLeases(by.propertyId, [invoice.leaseId], tx)
       // The next bill counts on from the numbers of this one.
       if (all.some(({ month }) => month > invoice.month))
@@ -88,6 +156,51 @@ export class InvoicesService {
       if (invoice.readingId) await this.meters.reopen(tx, by, invoice.readingId, invoice.month.slice(0, 7))
       await this.audit.record(tx, by, 'invoice.void', id)
     })
+  }
+
+  async markSent(by: CurrentUser, id: string): Promise<void> {
+    await this.withInvoice(by, id, async (tx) => {
+      await this.repository.markSent(tx, id)
+      await this.audit.record(tx, by, 'invoice.sent', id)
+    })
+  }
+
+  /** `paymentId` comes from the web app, so that a second try after a lost answer counts once. */
+  async payCash(
+    by: CurrentUser,
+    id: string,
+    { paymentId, amount }: { paymentId: string; amount: number },
+  ): Promise<void> {
+    await this.withInvoice(by, id, async (tx, invoice) => {
+      const { propertyId, userId } = by
+      if (await this.payments.exists(tx, propertyId, paymentId)) return
+      const paid = (await this.payments.paid(propertyId, [id], tx)).get(id) ?? 0
+      if (amount > invoice.total - paid) throw fieldProblem('amount', 'above_left')
+      const payment = { id: paymentId, invoiceId: id, amount, method: 'cash' as const, paidOn: today() }
+      await this.payments.add(tx, { ...payment, propertyId, createdBy: userId })
+      await this.audit.record(tx, by, 'payment.cash', id)
+    })
+  }
+
+  async undoPayment(by: CurrentUser, id: string, paymentId: string): Promise<void> {
+    await this.withInvoice(by, id, async (tx, invoice) => {
+      const payment = await this.payments.undo(tx, by.propertyId, paymentId, by.userId)
+      if (payment.invoiceId !== id) throw new NotFoundException({ code: 'not_found' })
+      // The next bill has already used what was paid too much.
+      if ((await this.creditOf(tx, invoice)) < 0) throw new ConflictException({ code: 'credit_used' })
+      await this.audit.record(tx, by, 'payment.undo', id)
+    })
+  }
+
+  private async creditOf(tx: EntityManager, { propertyId, leaseId }: Invoice): Promise<number> {
+    const invoices = await this.repository.ofLeases(propertyId, [leaseId], tx)
+    return (await this.credits(propertyId, invoices, tx)).get(leaseId) ?? 0
+  }
+
+  /** The money would belong to a bill that no longer counts. */
+  private async refusePaid(tx: EntityManager, { propertyId, id }: Invoice): Promise<void> {
+    const paid = (await this.payments.paid(propertyId, [id], tx)).get(id)
+    if (paid) throw new ConflictException({ code: 'invoice_paid' })
   }
 
   /** Two phones that change bills of the same room take turns. */
@@ -112,13 +225,25 @@ export class InvoicesService {
   }
 }
 
-const summary = ({ id, roomCode, month, total, lease }: Invoice) => ({
-  id,
-  room: roomCode,
-  name: lease?.tenant?.name ?? '',
-  month: month.slice(0, 7),
-  total,
+const summary = (invoice: Invoice, paid: number) => ({
+  id: invoice.id,
+  room: invoice.roomCode,
+  name: invoice.lease?.tenant?.name ?? '',
+  month: invoice.month.slice(0, 7),
+  dueOn: invoice.dueOn,
+  sentAt: invoice.sentAt,
+  total: invoice.total,
+  paid,
+  /** Never below zero. What was paid too much is for the next bill. */
+  left: Math.max(0, invoice.total - paid),
 })
+
+const sumOf = (bills: { left: number }[]) => bills.reduce((sum, { left }) => sum + left, 0)
+
+const creditIn = ({ lines = [] }: Invoice) => -(lines.find(({ kind }) => kind === 'credit')?.amount ?? 0)
+
+/** The token has 128 random bits, so nobody can guess the page of a tenant. */
+const keys = () => ({ code: newCode(), token: randomBytes(16).toString('base64url') })
 
 const linesOf = ({ lines = [] }: Invoice) =>
   lines.map(({ kind, label, from, to, quantity, outOf, unitPrice, amount }) =>

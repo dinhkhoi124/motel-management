@@ -104,6 +104,7 @@ export class BillingService {
     const readings = await this.meters.ofLeases(propertyId, ids, tx)
     const drafts = await this.meters.drafts(propertyId, month, tx)
     const invoices = await this.invoices.ofLeases(propertyId, ids, tx)
+    const credits = await this.invoices.credits(propertyId, invoices, tx)
     return leases
       .flatMap(
         (lease) =>
@@ -114,6 +115,7 @@ export class BillingService {
             readings: readings.filter(({ leaseId }) => leaseId === lease.id),
             draft: drafts.find(({ leaseId }) => leaseId === lease.id),
             invoices: invoices.filter(({ leaseId }) => leaseId === lease.id),
+            credit: credits.get(lease.id) ?? 0,
           }) ?? [],
       )
       .sort((a, b) => byCode({ code: a.view.room }, { code: b.view.room }))
@@ -130,8 +132,9 @@ function rowOf(known: {
   draft?: ReadingDraft
   /** The oldest first. */
   invoices: Invoice[]
+  credit: number
 }) {
-  const { lease, month, prices, readings, draft, invoices } = known
+  const { lease, month, prices, readings, draft, invoices, credit } = known
   const invoice = invoices.find((one) => one.month === firstDay(month))
   const before = invoices.filter((one) => one.month < firstDay(month))
   const from =
@@ -177,7 +180,7 @@ function rowOf(known: {
       ),
       /** A later month has a bill, so this one cannot be made any more. */
       isLocked,
-      bill: !invoice && isBillable ? calculateBill({ ...lease, month, prices, from, to }) : null,
+      bill: !invoice && isBillable ? calculateBill({ ...lease, month, prices, from, to, credit }) : null,
       invoice: invoice ? { id: invoice.id, total: invoice.total } : null,
     },
   }

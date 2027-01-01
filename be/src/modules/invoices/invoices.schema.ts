@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { money } from '../../http/fields'
 
 const LIMIT = 1_000_000_000
 
@@ -13,3 +14,9 @@ export const adjustSchema = z.object({
     .refine((amount) => amount !== 0, 'required'),
 })
 export type AdjustBody = z.infer<typeof adjustSchema>
+
+export const cashSchema = z.object({
+  paymentId: z.guid(),
+  amount: money.refine((amount) => amount > 0, 'required'),
+})
+export type CashBody = z.infer<typeof cashSchema>

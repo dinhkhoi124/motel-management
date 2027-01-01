@@ -38,6 +38,8 @@ import { LeasesRoute } from './modules/leases/leases.route'
 import { LeasesService } from './modules/leases/leases.service'
 import { MetersRepository } from './modules/meters/meters.repository'
 import { MetersService } from './modules/meters/meters.service'
+import { PaymentsRepository } from './modules/payments/payments.repository'
+import { PaymentsService } from './modules/payments/payments.service'
 import { PricesController } from './modules/prices/prices.controller'
 import { PricesRepository } from './modules/prices/prices.repository'
 import { PricesRoute } from './modules/prices/prices.route'
@@ -48,6 +50,10 @@ import { RoomsRoute } from './modules/rooms/rooms.route'
 import { RoomsService } from './modules/rooms/rooms.service'
 import { SessionsRepository } from './modules/sessions/sessions.repository'
 import { SessionsService } from './modules/sessions/sessions.service'
+import { SettingsController } from './modules/settings/settings.controller'
+import { SettingsRepository } from './modules/settings/settings.repository'
+import { SettingsRoute } from './modules/settings/settings.route'
+import { SettingsService } from './modules/settings/settings.service'
 import { TenantsRepository } from './modules/tenants/tenants.repository'
 import { TenantsService } from './modules/tenants/tenants.service'
 import { UsersController } from './modules/users/users.controller'
@@ -97,6 +103,7 @@ export class AppModule {
         LeasesRoute,
         PricesRoute,
         RoomsRoute,
+        SettingsRoute,
         UsersRoute,
       ],
       providers: [
@@ -133,6 +140,8 @@ export class AppModule {
         LeasesService,
         MetersRepository,
         MetersService,
+        PaymentsRepository,
+        PaymentsService,
         PricesController,
         PricesRepository,
         PricesService,
@@ -141,6 +150,9 @@ export class AppModule {
         RoomsService,
         SessionsRepository,
         SessionsService,
+        SettingsController,
+        SettingsRepository,
+        SettingsService,
         TenantsRepository,
         TenantsService,
         UsersController,

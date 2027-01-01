@@ -18,6 +18,8 @@ import { MeterReading } from './meter-reading.entity'
 @Entity('invoices')
 @Unique('invoices_property_id_key', ['propertyId', 'id'])
 @Unique('invoices_replaces_key', ['replacesId'])
+@Unique('invoices_code_key', ['code'])
+@Unique('invoices_token_key', ['token'])
 @Index('invoices_lease_month_key', ['leaseId', 'month'], { unique: true, where: '(voided_at IS NULL)' })
 @Index('invoices_property_month_idx', ['propertyId', 'month'])
 @Check('invoices_month_check', 'EXTRACT(day FROM month) = 1')
@@ -52,6 +54,17 @@ export class Invoice {
 
   @Column('uuid', { name: 'replaces_id', nullable: true })
   replacesId: string | null
+
+  /** What the tenant writes in the transfer. Empty for bills from before this column. */
+  @Column('text', { nullable: true })
+  code: string | null
+
+  /** Opens the page of the tenant. */
+  @Column('text', { nullable: true })
+  token: string | null
+
+  @Column('timestamptz', { name: 'sent_at', nullable: true })
+  sentAt: Date | null
 
   @Column('timestamptz', { name: 'voided_at', nullable: true })
   voidedAt: Date | null

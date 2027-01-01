@@ -1,4 +1,4 @@
-import { type BillInput, calculateBill, line, livedIn, withRounding } from '../src/modules/billing/bill'
+import { type BillInput, calculateBill, line, livedIn, totalUp } from '../src/modules/billing/bill'
 
 // The expected amounts were calculated by hand.
 
@@ -10,6 +10,7 @@ const input = (change: Partial<BillInput> = {}): BillInput => ({
   prices: { electricity: 3500, water: 15_000, trash: 30_000, internet: 50_000 },
   from: { electricity: 1240, water: 80 },
   to: { electricity: 1326, water: 87, electricityUsed: null, waterUsed: null },
+  credit: 0,
   ...change,
 })
 const amounts = (change: Partial<BillInput> = {}) => {
@@ -85,14 +86,19 @@ test('nothing used and no fee leaves no line', () => {
 })
 
 test('rounds to the nearest thousand, halves up, and only once', () => {
-  const total = (amount: number) => withRounding([line({ kind: 'rent', amount })]).total
+  const total = (amount: number) => totalUp([line({ kind: 'rent', amount })], 0).total
   expect([1499, 1500, 2000, 499].map(total)).toEqual([1000, 2000, 2000, 0])
-  const once = withRounding([line({ kind: 'rent', amount: 1_290_323 })])
+  const once = totalUp([line({ kind: 'rent', amount: 1_290_323 })], 0)
   const discount = line({ kind: 'other', label: 'Giảm', amount: -100_500 })
-  expect(withRounding([...once.lines, discount])).toEqual({
+  expect(totalUp([...once.lines, discount], 0)).toEqual({
     total: 1_190_000,
     lines: [once.lines[0], discount, line({ kind: 'rounding', amount: 177 })],
   })
+})
+
+test('takes off what was paid too much, never more than the bill', () => {
+  expect(amounts({ credit: 50_500 }).slice(-2)).toEqual(['credit -50500', 'total 2935500'])
+  expect(amounts({ credit: 9_000_000 }).slice(-2)).toEqual(['credit -2986000', 'total 0'])
 })
 
 test('refuses what it cannot calculate', () => {
