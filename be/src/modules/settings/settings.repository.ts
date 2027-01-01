@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { DataSource, type EntityManager } from 'typeorm'
+import { DataSource, type EntityManager, IsNull, Not } from 'typeorm'
 import { CollectionSettings } from '../../database/entities/collection-settings.entity'
 
 export type SettingValues = Partial<
@@ -20,6 +20,14 @@ export class SettingsRepository {
 
   findByAccount(accountNumber: string): Promise<CollectionSettings | null> {
     return this.db.getRepository(CollectionSettings).findOneBy({ accountNumber })
+  }
+
+  withAccount(): Promise<CollectionSettings[]> {
+    return this.db.getRepository(CollectionSettings).findBy({ accountNumber: Not(IsNull()) })
+  }
+
+  async markBankChecked(propertyId: string): Promise<void> {
+    await this.db.getRepository(CollectionSettings).update(propertyId, { bankCheckedAt: new Date() })
   }
 
   async save(tx: EntityManager, propertyId: string, values: SettingValues): Promise<void> {

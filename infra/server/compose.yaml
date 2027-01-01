@@ -11,6 +11,8 @@ x-api: &api
     DATABASE_URL: postgresql://motel:${DB_PASSWORD}@db:5432/motel
     TRUSTED_PROXIES: 1
     ID_NUMBER_KEY: ${ID_NUMBER_KEY:?Set ID_NUMBER_KEY in .env}
+    SEPAY_WEBHOOK_SECRET: ${SEPAY_WEBHOOK_SECRET:-}
+    SEPAY_API_KEY: ${SEPAY_API_KEY:-}
     OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     OPENAI_MODEL: ${OPENAI_MODEL:-}
   depends_on:

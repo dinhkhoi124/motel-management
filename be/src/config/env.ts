@@ -19,6 +19,10 @@ const schema = z
         (key) => key.length === 32,
         'must be 32 bytes in base64. Make one with: openssl rand -base64 32',
       ),
+    // Without it, messages of the bank are refused and every payment is recorded by hand.
+    SEPAY_WEBHOOK_SECRET: optional,
+    // Without it, messages that never arrived are not looked up.
+    SEPAY_API_KEY: optional,
     OPENAI_API_KEY: optional,
     OPENAI_MODEL: optional,
     AI_TIMEOUT_SECONDS: z.coerce.number().positive().default(20),

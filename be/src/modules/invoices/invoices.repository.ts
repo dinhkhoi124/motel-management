@@ -62,6 +62,10 @@ export class InvoicesRepository {
     })
   }
 
+  withCodes(tx: EntityManager, propertyId: string, codes: string[]): Promise<Invoice[]> {
+    return tx.find(Invoice, { where: { propertyId, code: In(codes) }, relations: { lease: true } })
+  }
+
   findReplacement(propertyId: string, id: string): Promise<Invoice | null> {
     return this.db.getRepository(Invoice).findOneBy({ propertyId, replacesId: id })
   }

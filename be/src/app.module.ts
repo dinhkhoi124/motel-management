@@ -16,6 +16,13 @@ import { AuthGuard } from './modules/auth/auth.guard'
 import { AuthRepository } from './modules/auth/auth.repository'
 import { AuthRoute } from './modules/auth/auth.route'
 import { AuthService } from './modules/auth/auth.service'
+import { BANK_CLIENT } from './modules/bank/bank.client'
+import { BankController } from './modules/bank/bank.controller'
+import { BankRepository } from './modules/bank/bank.repository'
+import { BankRoute } from './modules/bank/bank.route'
+import { BankSchedule } from './modules/bank/bank.schedule'
+import { BankService } from './modules/bank/bank.service'
+import { SepayClient } from './modules/bank/sepay.client'
 import { BillingController } from './modules/billing/billing.controller'
 import { BillingRepository } from './modules/billing/billing.repository'
 import { BillingRoute } from './modules/billing/billing.route'
@@ -96,6 +103,7 @@ export class AppModule {
       // Nest calls the classes with HTTP decorators controllers. Here they are the routes.
       controllers: [
         AuthRoute,
+        BankRoute,
         BillingRoute,
         HealthRoute,
         ImportsRoute,
@@ -123,6 +131,14 @@ export class AppModule {
         AuthController,
         AuthRepository,
         AuthService,
+        {
+          provide: BANK_CLIENT,
+          useFactory: () => (env.SEPAY_API_KEY ? new SepayClient(env.SEPAY_API_KEY) : null),
+        },
+        BankController,
+        BankRepository,
+        BankSchedule,
+        BankService,
         BillingController,
         BillingRepository,
         BillingService,
