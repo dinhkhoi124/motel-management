@@ -37,3 +37,6 @@ export function yearAfter(date: string): string {
   const next = `${Number(date.slice(0, 4)) + 1}${date.slice(4)}`
   return date.endsWith('-02-29') ? next.replace('-29', '-28') : next
 }
+
+/** 2027-01 as Tháng 1/2027. */
+export const monthText = (month: string) => `Tháng ${Number(month.slice(5))}/${month.slice(0, 4)}`

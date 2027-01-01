@@ -16,6 +16,7 @@ export function SettingsPage({ me }: { me: Me }) {
   return (
     <Page title="Cài đặt">
       <List>
+        <LinkRow to="/cai-dat/gia" title="Giá điện, nước, phí" />
         {me.role === 'support' && <LinkRow to="/cai-dat/nguoi-dung" title="Người dùng" />}
         <LinkRow to="/he-thong" title="Kiểm tra hệ thống" />
       </List>

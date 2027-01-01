@@ -5,6 +5,7 @@ import { Lease } from './entities/lease.entity'
 import { LeaseTerm } from './entities/lease-term.entity'
 import { LoginAttempt } from './entities/login-attempt.entity'
 import { MeterReading } from './entities/meter-reading.entity'
+import { PriceList } from './entities/price-list.entity'
 import { Property } from './entities/property.entity'
 import { PropertyMember } from './entities/property-member.entity'
 import { Room } from './entities/room.entity'
@@ -23,6 +24,7 @@ export function databaseOptions(url: string): DataSourceOptions {
       LeaseTerm,
       LoginAttempt,
       MeterReading,
+      PriceList,
       Property,
       PropertyMember,
       Room,

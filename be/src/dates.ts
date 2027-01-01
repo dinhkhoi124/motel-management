@@ -8,3 +8,10 @@ export function dayAfter(date: string): string {
   next.setUTCDate(next.getUTCDate() + 1)
   return next.toISOString().slice(0, 10)
 }
+
+/** 2027-01 and 1 give 2027-02. */
+export function addMonths(month: string, count: number): string {
+  const moved = new Date(`${month}-01T00:00:00Z`)
+  moved.setUTCMonth(moved.getUTCMonth() + count)
+  return moved.toISOString().slice(0, 7)
+}
