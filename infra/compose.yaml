@@ -29,6 +29,7 @@ services:
       SEPAY_API_KEY: ${SEPAY_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-100}
       # File changes on a Windows drive are not announced to a container.
       TSC_WATCHFILE: DynamicPriorityPolling
     depends_on:

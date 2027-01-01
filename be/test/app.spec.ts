@@ -9,6 +9,7 @@ import { startApp } from './support'
 const write = jest.fn<AiClient['write']>()
 const reminder = {
   purpose: 'reminder',
+  version: 1,
   instructions: 'Write a reminder.',
   facts: { room: 'Phòng 203', amount: '3.450.000đ' },
   template: 'Phòng 203 còn 3.450.000đ.',

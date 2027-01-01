@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { ApiError, api } from '../api'
+import { ReminderDialog } from '../drafts/ReminderDialog'
 import { dateText, dayOf, dong, monthText, numberOf } from '../format'
 import { explain } from '../texts'
 import { Button, ButtonLink } from '../ui/Button'
@@ -19,7 +20,7 @@ import { type Invoice, invoiceQuery, lineDetail, lineName } from './invoices'
 export function InvoicePage() {
   const { id = '' } = useParams()
   const { data: invoice, error, isPending, refetch } = useQuery(invoiceQuery(id))
-  const [open, setOpen] = useState<'adjust' | 'void' | 'cash' | null>(null)
+  const [open, setOpen] = useState<'adjust' | 'void' | 'cash' | 'remind' | null>(null)
   if (isPending) return <Loading />
   if (!invoice) return <LoadFailed error={error} onRetry={refetch} />
   const close = () => setOpen(null)
@@ -75,6 +76,7 @@ export function InvoicePage() {
             <ButtonLink to={`/gui-hoa-don?hoa-don=${invoice.id}`}>
               {invoice.sentAt ? 'Gửi lại qua Zalo' : 'Gửi qua Zalo'}
             </ButtonLink>
+            {invoice.sentAt && <Button onClick={() => setOpen('remind')}>Soạn tin nhắc</Button>}
           </>
         )}
         <History invoice={invoice} />
@@ -86,6 +88,7 @@ export function InvoicePage() {
         )}
       </div>
       {open === 'cash' && <CashDialog invoice={invoice} onClose={close} />}
+      {open === 'remind' && <ReminderDialog invoice={invoice} onClose={close} />}
       {open === 'adjust' && <AdjustDialog invoice={invoice} onClose={close} />}
       {open === 'void' && <VoidDialog invoice={invoice} onClose={close} />}
     </Page>

@@ -4,7 +4,7 @@
 
 A web app that helps the owner of a boarding house record electricity and water readings, create and send invoices, and see which rooms have paid. It works on phones and computers, with an interface in Vietnamese.
 
-**Status:** sign-in, accounts, rooms, tenants, leases, prices, import from Excel, Word and PDF files, meter readings, invoices and payments work. Move-out, income and expenses come next. There is no live server yet. See the [roadmap](docs/plan.md).
+**Status:** the whole flow works on a development computer: rooms and tenants, import from Excel, Word and PDF files, meter readings, invoices, payments, move-out, income and expenses, the overview, the temporary residence list, and drafts of messages. There is no live server yet, so real transfers, OpenAI and iPhones were not tried. See the [roadmap](docs/plan.md).
 
 ## Run locally
 

@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { SummaryCard } from '../drafts/SummaryCard'
 import { dong, spacedNumber } from '../format'
 import { CATEGORY_NAMES, type Category } from '../money/expenses'
 import { useTasks } from '../tasks/useTasks'
@@ -71,6 +72,7 @@ export function OverviewPage() {
         <StatusCard data={data} />
         <CategoryCard data={data} />
         <UsageCard data={data} />
+        {data.bills > 0 && kind !== 'days' && <SummaryCard key={period} period={period} />}
       </div>
     </Page>
   )

@@ -2,6 +2,8 @@ import type { ApiError } from './api'
 
 const FIELD_TEXTS: Record<string, string> = {
   required: 'Chưa nhập ô này',
+  phone_in_text: 'Bỏ số điện thoại ở đây, thêm vào bài sau khi soạn',
+  link_in_text: 'Bỏ link ở đây, thêm vào bài sau khi soạn',
   wrong_password: 'Mật khẩu không đúng',
   phone: 'Số điện thoại gồm 10 số, bắt đầu bằng 0',
   too_short: 'Mật khẩu cần ít nhất 8 ký tự',
@@ -45,6 +47,8 @@ const PROBLEMS: Record<string, string> = {
   transaction_changed: 'Khoản tiền này vừa được ghi, tải lại trang.',
   invoice_voided: 'Hóa đơn này vừa được thay bằng hóa đơn khác, tải lại trang.',
   later_billed: 'Phòng này đã có hóa đơn tháng sau. Hủy hóa đơn mới nhất trước.',
+  nothing_owed: 'Hóa đơn này đã đóng đủ, tải lại trang.',
+  nothing_to_tell: 'Chưa có hóa đơn để tóm tắt.',
   offline: 'Không có mạng. Kiểm tra Wi-Fi rồi thử lại.',
   password_unchanged: 'Chọn mật khẩu khác với mật khẩu tạm.',
   phone_taken: 'Số điện thoại này đã có tài khoản.',

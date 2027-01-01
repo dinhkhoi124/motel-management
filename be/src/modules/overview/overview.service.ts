@@ -41,6 +41,8 @@ export class OverviewService {
   }
 }
 
+export type Overview = Awaited<ReturnType<OverviewService['get']>>
+
 /** The rooms that used the most in a month. */
 function mostUsed({ bills }: Facts, month: string) {
   const rooms = bills

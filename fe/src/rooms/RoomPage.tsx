@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 import { ApiError, api } from '../api'
 import { InvoiceTag } from '../billing/InvoiceTag'
 import { roomInvoicesQuery } from '../billing/invoices'
+import { ListingDialog } from '../drafts/ListingDialog'
 import { dateText, dong, monthText, spacedNumber, spacedPhone } from '../format'
 import { explain } from '../texts'
 import { Button, ButtonLink } from '../ui/Button'
@@ -17,7 +18,7 @@ import { RenewDialog } from './RenewDialog'
 import { RoomDialog } from './RoomDialog'
 import { endsSoon, type Lease, leasesQuery, type Room, reloadRooms, roomQuery } from './rooms'
 
-type Open = 'room' | 'renew'
+type Open = 'room' | 'renew' | 'listing'
 
 export function RoomPage() {
   const { id = '' } = useParams()
@@ -51,6 +52,7 @@ export function RoomPage() {
             <ButtonLink look="primary" to="cho-thue">
               Cho thuê
             </ButtonLink>
+            <Button onClick={() => setOpen('listing')}>Soạn bài đăng</Button>
             <MoveOutCard roomId={id} />
           </>
         )}
@@ -58,6 +60,7 @@ export function RoomPage() {
         {room.reading && <MetersCard reading={room.reading} />}
       </div>
       {open === 'room' && <RoomDialog room={room} onClose={close} />}
+      {open === 'listing' && <ListingDialog room={room} onClose={close} />}
       {open === 'renew' && lease && <RenewDialog room={room} lease={lease} onClose={close} />}
     </Page>
   )
