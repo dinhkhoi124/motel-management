@@ -1,14 +1,14 @@
-# Quản lý nhà trọ
+# Motel management
 
 [![ci](https://github.com/dinhkhoi124/motel-management/actions/workflows/ci.yml/badge.svg)](https://github.com/dinhkhoi124/motel-management/actions/workflows/ci.yml)
 
-Web giúp chủ nhà trọ chốt số điện nước, tạo và gửi hóa đơn, biết phòng nào đã đóng tiền. Dùng trên điện thoại và máy tính.
+A web app that helps the owner of a boarding house record electricity and water readings, create and send invoices, and see which rooms have paid. It works on phones and computers, with an interface in Vietnamese.
 
-**Hiện trạng:** mới có khung. Web chỉ có một trang kiểm tra máy chủ, cơ sở dữ liệu và AI. Chưa có đăng nhập và chức năng nghiệp vụ. Việc tiếp theo nằm trong [lộ trình](docs/ke-hoach.md).
+**Status:** only the foundation exists. The web app has one page, which checks the server, the database and the AI. There is no sign-in and no business feature yet. Next steps are in the [roadmap](docs/plan.md).
 
-## Chạy trên máy
+## Run locally
 
-Cần [Docker](https://docs.docker.com/get-docker/) và Node.js 24.
+You need [Docker](https://docs.docker.com/get-docker/) and Node.js 24.
 
 ```sh
 git clone https://github.com/dinhkhoi124/motel-management.git
@@ -16,45 +16,45 @@ cd motel-management
 npm run dev
 ```
 
-Mở http://localhost:5370. Sửa code trong `be/src` hoặc `fe/src` thì web tự cập nhật. Dừng bằng `npm run stop`, dữ liệu vẫn còn.
+Open http://localhost:5370. The app reloads when you edit code in `be/src` or `fe/src`. Stop it with `npm run stop`. The data is kept.
 
-| Dịch vụ | Địa chỉ |
+| Service | Address |
 | --- | --- |
-| Web | http://localhost:5370 |
+| Web app | http://localhost:5370 |
 | API | http://localhost:8370/api/health |
-| PostgreSQL | `localhost:5437`, tài khoản, mật khẩu và tên database đều là `motel` |
+| PostgreSQL | `localhost:5437`. The user, password and database name are all `motel` |
 
-Muốn bật AI: chép `infra/.env.example` thành `infra/.env`, điền `OPENAI_API_KEY` và `OPENAI_MODEL`, rồi chạy lại. Không có khóa thì web dùng mẫu tin có sẵn.
+To turn on AI, copy `infra/.env.example` to `infra/.env`, fill in `OPENAI_API_KEY` and `OPENAI_MODEL`, then start again. Without a key, the app uses its built-in templates.
 
-## Kiểm tra code
+## Check the code
 
 ```sh
-npm run setup   # một lần, cài thư viện
-npm run db      # test của BE cần PostgreSQL
-npm run check   # lint, kiểm tra kiểu và test cho cả BE và FE
+npm run setup   # once, installs the dependencies
+npm run db      # the API tests need PostgreSQL
+npm run check   # lint, type check and tests for the API and the web app
 ```
 
-Sau khi đổi thư viện, chạy `npm run dev` lại để Docker cài theo.
+After changing dependencies, run `npm run dev` again so that Docker installs them.
 
-## Cấu trúc
+## Structure
 
-| Thư mục | Nội dung |
+| Folder | Contents |
 | --- | --- |
-| `be/` | API: NestJS, TypeORM, PostgreSQL. AI nằm trong `be/src/modules/ai` |
-| `fe/` | Giao diện: React, Vite, Tailwind. Màu và cỡ chữ ở `fe/src/styles.css` |
-| `infra/` | Docker cho máy lập trình và máy chủ, script cài bản mới, sao lưu, khôi phục |
-| `.github/` | CI, deploy, cập nhật thư viện hằng tháng |
-| `docs/` | [Kế hoạch và lộ trình](docs/ke-hoach.md), [vận hành máy chủ](docs/van-hanh.md) |
+| `be/` | API: NestJS, TypeORM, PostgreSQL. The AI code is in `be/src/modules/ai` |
+| `fe/` | Web app: React, Vite, Tailwind. Colors and text sizes are in `fe/src/styles.css` |
+| `infra/` | Docker for development and the server, and the release, backup and restore scripts |
+| `.github/` | CI, deployment, monthly dependency updates |
+| `docs/` | [Plan and roadmap](docs/plan.md), [server operations](docs/operations.md), [decision log](docs/decisions.md) |
 
-Quy ước viết code: [CLAUDE.md](CLAUDE.md).
+Engineering rules and workflow: [ENGINEER.md](ENGINEER.md).
 
-## Đổi cấu trúc dữ liệu
+## Change the database structure
 
 ```sh
 cd be
-npm run migration:new -- src/database/migrations/ten-thay-doi
+npm run migration:new -- src/database/migrations/name-of-the-change
 ```
 
-Viết SQL vào cả `up` và `down`, sửa entity cho khớp, rồi chạy `npm test`. Test sẽ báo nếu entity lệch với bảng hoặc `down` không hoàn lại được.
+Write the SQL for both `up` and `down`, update the entity to match, then run `npm test`. The tests fail if the entity and the table differ, or if `down` does not undo the change.
 
-`npm run dev` tự áp migration mới khi khởi động.
+`npm run dev` applies new migrations at startup.

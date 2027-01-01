@@ -1,0 +1,43 @@
+# Decision log
+
+Choices that are hard to reverse, or whose reasons are easy to forget. Add new entries at the top. To change a decision, add a new entry that says which one it replaces, and keep the old entry.
+
+Template:
+
+```md
+## YYYY-MM-DD: Title
+
+- **Decision:** …
+- **Reason:** …
+- **Trade-off:** …
+```
+
+## 2027-01-01: English in the repository, Vietnamese in the product
+
+- **Decision:** documents, code and pull requests are in English. The interface and messages to tenants are in Vietnamese.
+- **Reason:** one language for all engineering work, while the people who use the product read Vietnamese.
+- **Trade-off:** terms must be translated consistently between the two.
+
+## 2027-01-01: Only `main` and short-lived branches
+
+- **Decision:** no `dev` branch and no staging environment.
+- **Reason:** one person works on the project, so an extra branch only adds merging.
+- **Trade-off:** CI has to catch problems before they reach `main`.
+
+## 2027-01-01: Self-managed PostgreSQL instead of Supabase
+
+- **Decision:** PostgreSQL, NestJS and TypeORM, with migrations written by hand.
+- **Reason:** full control of the database structure and no dependence on one platform.
+- **Trade-off:** sign-in, backups and server updates are our own work.
+
+## 2027-01-01: AI only writes drafts
+
+- **Decision:** OpenAI sits behind its own layer, and there is always a template as a fallback.
+- **Reason:** AI can get an amount wrong, and the product must keep working when the AI fails.
+- **Trade-off:** a person has to read each text before sending it.
+
+## 2027-01-01: Manual deployment
+
+- **Decision:** the owner starts each deployment in GitHub. A failed release returns to the previous version.
+- **Reason:** the owner picks the time and avoids busy hours.
+- **Trade-off:** merging code does not update the live product.
