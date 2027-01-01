@@ -38,7 +38,6 @@ export interface Row {
   used: Record<Kind, number | null>
   high: { kind: Kind; percent: number | null }[]
   unbilled: string | null
-  isOutdated: boolean
   isLocked: boolean
   bill: { lines: Line[]; total: number } | null
   invoice: { id: string; total: number } | null

@@ -36,6 +36,3 @@ export type LeaseBody = z.infer<typeof leaseSchema>
 
 export const renewalSchema = z.object({ endsOn: date, rent: money })
 export type RenewalBody = z.infer<typeof renewalSchema>
-
-export const endSchema = z.object({ endedOn: date, electricity: meterValue, water: meterValue })
-export type EndBody = z.infer<typeof endSchema>

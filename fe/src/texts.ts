@@ -9,6 +9,7 @@ const FIELD_TEXTS: Record<string, string> = {
   account_taken: 'Nhà khác đang dùng tài khoản này',
   link_missing: 'Tin cần có {link} để người thuê mở hóa đơn',
   unknown_word: 'Có chỗ trong ngoặc { } viết sai, bấm nút bên dưới để chèn',
+  no_last_bill: 'Tháng này không có hóa đơn để cộng vào. Thu riêng khoản này.',
   above_total: 'Nhiều hơn tiền của hóa đơn',
   after_end: 'Phải trước ngày hết hạn của lần ký đầu',
   before_last_end: 'Phải sau ngày hết hạn hiện tại',
@@ -33,6 +34,9 @@ export const explainField = (code: string, missing?: string) =>
 
 const PROBLEMS: Record<string, string> = {
   bills_changed: 'Có phòng vừa đổi số hoặc đổi giá. Xem lại rồi tạo.',
+  deposit_payment: 'Khoản này trừ từ tiền cọc. Vào trang phòng để hoàn tác trả phòng.',
+  no_prices: 'Chưa có giá điện nước cho tháng này. Vào Cài đặt để nhập giá trước.',
+  settlement_changed: 'Có khoản vừa đổi. Tính lại rồi xem số mới.',
   credit_used: 'Tiền dư đã trừ vào hóa đơn tháng sau. Hủy hóa đơn đó trước.',
   invoice_paid: 'Hóa đơn này đã có tiền vào. Hoàn tác khoản thu trước.',
   payment_undone: 'Khoản này đã hoàn tác rồi.',

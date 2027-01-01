@@ -93,13 +93,6 @@ function moneyTasks(unpaid: InvoiceSummary[], unclear: number): Task[] {
 function billingTasks(month: string, rows: Row[]): Task[] {
   const tasks: Task[] = []
   const name = monthText(month).toLowerCase()
-  for (const { room, invoice } of rows.filter(({ isOutdated }) => isOutdated))
-    tasks.push({
-      title: `Tính lại tiền phòng ${room}`,
-      detail: `Người thuê trả phòng sau khi tạo hóa đơn ${name}`,
-      button: 'Xem hóa đơn',
-      to: `/hoa-don/${invoice?.id}`,
-    })
   // The meters of this month are read at its end. Only who has left already pays now.
   const isOpen = month <= billingMonth()
   const all = toRead(rows)

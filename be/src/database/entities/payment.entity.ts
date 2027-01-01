@@ -20,7 +20,7 @@ import { User } from './user.entity'
 @Index('payments_invoice_idx', ['invoiceId'])
 @Index('payments_transaction_idx', ['transactionId'])
 @Check('payments_transaction_check', "transaction_id IS NULL OR method = 'transfer'")
-@Check('payments_method_check', "method IN ('cash', 'transfer')")
+@Check('payments_method_check', "method IN ('cash', 'transfer', 'deposit')")
 @Check(
   'payments_amount_check',
   '(reverses_id IS NULL AND amount > 0) OR (reverses_id IS NOT NULL AND amount < 0)',
@@ -39,7 +39,7 @@ export class Payment {
   amount: number
 
   @Column('text')
-  method: 'cash' | 'transfer'
+  method: 'cash' | 'transfer' | 'deposit'
 
   @Column('date', { name: 'paid_on' })
   paidOn: string

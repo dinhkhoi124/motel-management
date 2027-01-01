@@ -12,6 +12,7 @@ export type AuditAction =
   | 'lease.change'
   | 'lease.end'
   | 'lease.renew'
+  | 'lease.reopen'
   | 'payment.cash'
   | 'payment.undo'
   | 'prices.save'

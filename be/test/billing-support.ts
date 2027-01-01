@@ -75,5 +75,16 @@ export async function makeBill(
   return (await row(agent, month, leaseId)).invoice.id
 }
 
+/** Takes the numbers of `values` and agrees to whatever comes out. */
+export async function moveOut(agent: Agent, leaseId: string, values: object) {
+  const path = `/api/move-outs/${leaseId}`
+  const { body } = await agent.post(`${path}/preview`).send(values).expect(200)
+  await agent
+    .post(path)
+    .send({ ...values, balance: body.balance })
+    .expect(204)
+  return body
+}
+
 export const invoice = async (agent: Agent, id: string) =>
   (await agent.get(`/api/invoices/${id}`).expect(200)).body

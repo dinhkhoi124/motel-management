@@ -16,6 +16,9 @@ export interface Stay {
 
 type Values = Pick<MeterReading, 'readOn' | 'electricity' | 'water'>
 
+/** `…Used` only when the meter was replaced since the last reading. */
+export type MoveOutNumbers = Pick<MeterReading, 'electricity' | 'water' | 'electricityUsed' | 'waterUsed'>
+
 export type { DraftValues }
 
 @Injectable()
@@ -56,9 +59,25 @@ export class MetersService {
     await this.correct(tx, propertyId, roomId, 'move_in', values)
   }
 
-  async moveOut(tx: EntityManager, { propertyId, roomId, leaseId }: Stay, values: Values): Promise<void> {
+  async moveOut(
+    tx: EntityManager,
+    { propertyId, roomId, leaseId }: Stay,
+    values: MoveOutNumbers & { readOn: string },
+  ): Promise<void> {
     const last = await this.latest(propertyId, roomId, tx)
     await this.recordAfter(tx, last, { propertyId, roomId, leaseId, kind: 'move_out', ...values })
+  }
+
+  /** The reading of somebody who left, while nobody has moved in after them. */
+  async lastMoveOut(tx: EntityManager, { propertyId, roomId, leaseId }: Stay): Promise<MeterReading> {
+    const last = await this.latest(propertyId, roomId, tx)
+    if (last?.kind !== 'move_out' || last.leaseId !== leaseId)
+      throw new ConflictException({ code: 'room_occupied' })
+    return last
+  }
+
+  async remove(tx: EntityManager, id: string): Promise<void> {
+    await this.repository.remove(tx, id)
   }
 
   /** The readings of each lease, without a fixed order. */
@@ -161,12 +180,17 @@ export class MetersService {
   }
 }
 
-/** Meters only count up. */
-function refuseLower(last: MeterReading | null, next: Values): void {
+/** Meters only count up, unless they were replaced. */
+function refuseLower(
+  last: MeterReading | null,
+  next: Omit<NewReading, 'propertyId' | 'roomId' | 'kind'>,
+): void {
   if (!last) return
   if (next.readOn < last.readOn) throw fieldProblem('readOn', 'before_last_reading')
-  if (next.electricity < last.electricity) throw fieldProblem('electricity', 'below_last')
-  if (next.water < last.water) throw fieldProblem('water', 'below_last')
+  const { electricityUsed = null, waterUsed = null } = next
+  if (electricityUsed === null && next.electricity < last.electricity)
+    throw fieldProblem('electricity', 'below_last')
+  if (waterUsed === null && next.water < last.water) throw fieldProblem('water', 'below_last')
 }
 
 export const draftView = (draft: ReadingDraft) => ({

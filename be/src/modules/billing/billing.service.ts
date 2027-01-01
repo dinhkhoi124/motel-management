@@ -4,13 +4,14 @@ import type { Invoice } from '../../database/entities/invoice.entity'
 import type { MeterReading } from '../../database/entities/meter-reading.entity'
 import type { ReadingDraft } from '../../database/entities/reading-draft.entity'
 import { addMonths, firstDay, lastDay } from '../../dates'
+import { fieldProblem } from '../../http/field-problem'
 import type { CurrentUser } from '../auth/current-user'
 import { InvoicesService } from '../invoices/invoices.service'
 import { LeasesService, type LeaseWithTerms } from '../leases/leases.service'
 import { type DraftValues, draftView, MetersService } from '../meters/meters.service'
 import { PricesService, type PriceValues } from '../prices/prices.service'
 import { byCode, RoomsService } from '../rooms/rooms.service'
-import { calculateBill } from './bill'
+import { type Bill, calculateBill, line, totalUp } from './bill'
 import { BillingRepository } from './billing.repository'
 import { type HighUsage, highUsage } from './usage'
 
@@ -93,6 +94,39 @@ export class BillingService {
     })
   }
 
+  /** Every bill that is missing until the month in which the tenant left. `extra` goes on the last one. */
+  async billUntil(
+    tx: EntityManager,
+    by: CurrentUser,
+    leaseId: string,
+    until: string,
+    extra: { label: string; amount: number } | null,
+  ): Promise<({ id: string; month: string } & Bill)[]> {
+    const { propertyId } = by
+    const find = async (month: string) => {
+      const prices = await this.prices.forMonth(propertyId, month)
+      const rows = await this.rows(propertyId, month, prices, tx)
+      return { prices, row: rows.find(({ view }) => view.leaseId === leaseId) }
+    }
+    const made: ({ id: string; month: string } & Bill)[] = []
+    const last = (await find(until)).row?.view
+    for (let month = last?.unbilled ?? until; last && month <= until; month = addMonths(month, 1)) {
+      const { prices, row } = await find(month)
+      if (!row || row.view.invoice) continue
+      if (!prices) throw new ConflictException({ code: 'no_prices' })
+      const { view, readingId, credit } = row
+      if (!view.bill || !readingId) throw new ConflictException({ code: 'later_billed' })
+      const bill =
+        extra && month === until
+          ? totalUp([...view.bill.lines, line({ kind: 'other', ...extra })], credit)
+          : view.bill
+      const invoice = { leaseId, roomCode: view.room, readingId }
+      made.push({ id: await this.invoices.create(tx, by, invoice, month, bill), month, ...bill })
+    }
+    if (extra && made.at(-1)?.month !== until) throw fieldProblem('damage', 'no_last_bill')
+    return made
+  }
+
   private async rows(
     propertyId: string,
     month: string,
@@ -162,6 +196,7 @@ function rowOf(known: {
   return {
     to,
     readingId: moveOut?.id,
+    credit,
     view: {
       leaseId: lease.id,
       roomId: lease.roomId,
@@ -174,10 +209,6 @@ function rowOf(known: {
       high: invoice ? [] : high,
       /** An earlier month that nobody made a bill for, and whose rent would be forgotten. */
       unbilled: invoice ? null : firstGap(first, month, before),
-      /** The tenant left after the bill was made, so it charges too much rent and misses the last numbers. */
-      isOutdated: Boolean(
-        invoice && moveOut && moveOut.id !== invoice.readingId && moveOut.readOn <= lastDay(month),
-      ),
       /** A later month has a bill, so this one cannot be made any more. */
       isLocked,
       bill: !invoice && isBillable ? calculateBill({ ...lease, month, prices, from, to, credit }) : null,

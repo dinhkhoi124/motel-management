@@ -16,6 +16,7 @@ import { StatusPage } from './pages/StatusPage'
 import { UsersPage } from './pages/UsersPage'
 import { PricesPage } from './prices/PricesPage'
 import { LeasePage } from './rooms/LeasePage'
+import { MoveOutPage } from './rooms/MoveOutPage'
 import { RoomPage } from './rooms/RoomPage'
 import { RoomsPage } from './rooms/RoomsPage'
 import { Shell } from './Shell'
@@ -77,6 +78,7 @@ function SignedIn() {
         <Route path="phong" element={<RoomsPage />} />
         <Route path="phong/:id" element={<RoomPage />} />
         <Route path="phong/:id/cho-thue" element={<LeasePage />} />
+        <Route path="phong/:id/tra-phong" element={<MoveOutPage />} />
         <Route path="phong/:id/hop-dong" element={<LeasePage edit />} />
         <Route path="cai-dat" element={<SettingsPage me={me} />} />
         <Route path="phong/nhap-file" element={<ImportPage />} />

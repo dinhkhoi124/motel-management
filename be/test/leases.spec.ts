@@ -1,7 +1,8 @@
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import type { DataSource } from 'typeorm'
-import { dayAfter, today } from '../src/dates'
+import { addMonths, dayAfter, lastDay, today } from '../src/dates'
 import { decryptIdNumber } from '../src/modules/tenants/id-number'
+import { moveOut, setPrices } from './billing-support'
 import { ID_NUMBER_KEY, signedIn, startApp } from './support'
 
 let app: NestExpressApplication
@@ -180,13 +181,14 @@ test('a renewal starts the day after, keeps the old rent until then, and is not 
 
 test('a tenant leaves, and the next one starts from the same meters', async () => {
   const roomId = await addRoom()
-  const id = await add(roomId)
-  const end = (change = {}) =>
-    agent.post(`/api/leases/${id}/end`).send({ endedOn: today(), electricity: 1300, water: 90, ...change })
+  await setPrices(agent, db)
+  const id = await add(roomId, { readOn: lastDay(addMonths(today().slice(0, 7), -1)) })
+  const numbers = { endedOn: today(), electricity: 1300, water: 90 }
+  const end = (change = {}) => agent.post(`/api/move-outs/${id}/preview`).send({ ...numbers, ...change })
   expect(await fields(end({ endedOn: dayAfter(today()) }))).toEqual({ endedOn: 'in_future' })
   expect(await fields(end({ endedOn: '2026-02-01' }))).toEqual({ endedOn: 'before_start' })
   expect(await fields(end({ electricity: 1199 }))).toEqual({ electricity: 'below_last' })
-  await end().expect(204)
+  await moveOut(agent, id, numbers)
   await end().expect(404)
   expect(await find(id)).toBeUndefined()
 
@@ -213,7 +215,7 @@ test('another property cannot see, change or use any of it', async () => {
   await stranger.put(`/api/leases/${id}`).send(values()).expect(404)
   await stranger.post(`/api/leases/${id}/renew`).send({ endsOn: '2030-01-01', rent: 1 }).expect(404)
   await stranger
-    .post(`/api/leases/${id}/end`)
+    .post(`/api/move-outs/${id}/preview`)
     .send({ endedOn: today(), electricity: 1300, water: 90 })
     .expect(404)
   // The database refuses it too, should the code ever be wrong.
