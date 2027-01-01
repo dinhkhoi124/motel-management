@@ -26,6 +26,16 @@ export class InvoicesRepository {
     })
   }
 
+  /** The newest bills that count of whoever lived in the room. */
+  ofRoom(propertyId: string, roomId: string): Promise<Invoice[]> {
+    return this.db.getRepository(Invoice).find({
+      where: { propertyId, voidedAt: IsNull(), lease: { roomId } },
+      relations: { lease: { tenant: true } },
+      order: { month: 'DESC' },
+      take: 12,
+    })
+  }
+
   /** The bills that count, of every month, with their lines. */
   ofLeases(propertyId: string, leaseIds: string[], tx: EntityManager = this.db.manager): Promise<Invoice[]> {
     return tx.find(Invoice, {

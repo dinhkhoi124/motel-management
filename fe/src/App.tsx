@@ -4,9 +4,13 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ApiError } from './api'
 import { CheckPage } from './billing/CheckPage'
 import { InvoicePage } from './billing/InvoicePage'
-import { InvoicesPage } from './billing/InvoicesPage'
 import { ReadingsPage } from './billing/ReadingsPage'
 import { ImportPage } from './import/ImportPage'
+import { AccountPage } from './money/AccountPage'
+import { CollectPage } from './money/CollectPage'
+import { MessagePage } from './money/MessagePage'
+import { SendPage } from './money/SendPage'
+import { TransactionPage } from './money/TransactionPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { StatusPage } from './pages/StatusPage'
 import { UsersPage } from './pages/UsersPage'
@@ -66,7 +70,9 @@ function SignedIn() {
         <Route path="viec" element={<TasksPage />} />
         <Route path="chot-so/:month" element={<ReadingsPage />} />
         <Route path="chot-so/:month/kiem-tra" element={<CheckPage />} />
-        <Route path="thu-tien" element={<InvoicesPage />} />
+        <Route path="thu-tien" element={<CollectPage />} />
+        <Route path="gui-hoa-don" element={<SendPage />} />
+        <Route path="khoan-tien/:id" element={<TransactionPage />} />
         <Route path="hoa-don/:id" element={<InvoicePage />} />
         <Route path="phong" element={<RoomsPage />} />
         <Route path="phong/:id" element={<RoomPage />} />
@@ -75,6 +81,8 @@ function SignedIn() {
         <Route path="cai-dat" element={<SettingsPage me={me} />} />
         <Route path="phong/nhap-file" element={<ImportPage />} />
         <Route path="cai-dat/gia" element={<PricesPage />} />
+        <Route path="cai-dat/tai-khoan" element={<AccountPage canChange={me.role === 'support'} />} />
+        <Route path="cai-dat/tin-nhan" element={<MessagePage />} />
         <Route path="cai-dat/nguoi-dung" element={me.role === 'support' ? <UsersPage /> : <SupportOnly />} />
         <Route path="*" element={<NotFound />} />
       </Route>

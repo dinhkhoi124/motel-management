@@ -1,9 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useParams } from 'react-router'
-import { dateText, dong, spacedNumber, spacedPhone } from '../format'
+import { Link, useParams } from 'react-router'
+import { InvoiceTag } from '../billing/InvoiceTag'
+import { roomInvoicesQuery } from '../billing/invoices'
+import { dateText, dong, monthText, spacedNumber, spacedPhone } from '../format'
 import { Button, ButtonLink } from '../ui/Button'
 import { Card, Fact, Facts } from '../ui/Facts'
+import { List } from '../ui/List'
 import { LoadFailed, Loading, Page } from '../ui/Page'
 import { Tag } from '../ui/Tag'
 import { EndDialog, RenewDialog } from './LeaseDialogs'
@@ -46,6 +49,7 @@ export function RoomPage() {
             </ButtonLink>
           </>
         )}
+        <InvoicesCard roomId={id} />
         {room.reading && <MetersCard reading={room.reading} />}
       </div>
       {open === 'room' && <RoomDialog room={room} onClose={close} />}
@@ -85,6 +89,37 @@ function LeaseCard({ lease, onOpen }: { lease: Lease; onOpen: (dialog: Open) => 
         </ButtonLink>
       </div>
     </Card>
+  )
+}
+
+function InvoicesCard({ roomId }: { roomId: string }) {
+  const { data = [] } = useQuery(roomInvoicesQuery(roomId))
+  if (data.length === 0) return null
+  return (
+    <section>
+      <h2 className="mb-3 font-bold text-[19px]">Hóa đơn</h2>
+      <List>
+        {data.map((invoice) => (
+          <li key={invoice.id}>
+            <Link
+              to={`/hoa-don/${invoice.id}`}
+              className="flex min-h-[60px] items-center gap-3 px-4 py-3 hover:bg-page"
+            >
+              <span className="min-w-0 flex-1">
+                <b className="block font-semibold">{monthText(invoice.month)}</b>
+                <span className="text-ink-soft text-small">{invoice.name}</span>
+              </span>
+              <span className="text-right">
+                <span className="block font-semibold tabular-nums">
+                  {dong(invoice.left || invoice.total)}
+                </span>
+                <InvoiceTag invoice={invoice} />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </List>
+    </section>
   )
 }
 

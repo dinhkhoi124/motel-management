@@ -8,7 +8,7 @@ import { Icon, type IconName, Logo } from './ui/icons'
 // A page is added here when it works.
 const MENU: { to: string; label: string; icon: IconName }[] = [
   { to: '/viec', label: 'Việc cần làm', icon: 'tasks' },
-  { to: '/thu-tien', label: 'Hóa đơn', icon: 'money' },
+  { to: '/thu-tien', label: 'Thu tiền', icon: 'money' },
   { to: '/phong', label: 'Phòng', icon: 'rooms' },
   { to: '/cai-dat', label: 'Cài đặt', icon: 'settings' },
 ]

@@ -1,30 +1,6 @@
-import { expect, type Page, test } from '@playwright/test'
-import { billingMonth } from '../src/billing/billing'
-import { addMonths } from '../src/format'
+import { expect, test } from '@playwright/test'
+import { letRooms, MONTH } from './billing-support'
 import { openSignedIn } from './support'
-
-const MONTH = billingMonth()
-
-/** Rooms with a tenant who paid until the end of the month before. */
-async function letRooms(page: Page, count: number) {
-  const ids = await Promise.all(
-    Array.from({ length: count }, async (_, index) => {
-      const room = { code: String(101 + index), rent: 2_500_000, electricity: 1000, water: 50 }
-      const { id: roomId } = await (await page.request.post('/api/rooms', { data: room })).json()
-      const lease = {
-        ...{ roomId, name: `Nguyễn Văn Thử ${index + 1}`, phone: '0900000111', address: 'em', occupants: 1 },
-        ...{ startedOn: '2025-03-01', endsOn: '2030-02-28', rent: 2_500_000, deposit: 0 },
-        ...{ readOn: `${addMonths(MONTH, -1)}-28`, electricity: 1000, water: 50 },
-      }
-      const answer = await page.request.post('/api/leases', { data: lease })
-      expect(answer.status()).toBe(201)
-      return (await answer.json()).id as string
-    }),
-  )
-  const prices = { month: MONTH, electricity: 3500, water: 15_000, trash: 30_000, internet: 50_000 }
-  expect((await page.request.put('/api/prices', { data: prices })).status()).toBe(204)
-  return ids
-}
 
 test('from the meters to the bills, then a discount and a wrong number', async ({ page }) => {
   await openSignedIn(page, '/he-thong')
@@ -55,7 +31,8 @@ test('from the meters to the bills, then a discount and a wrong number', async (
   // The unusual room comes first.
   await expect(page.getByRole('listitem').first()).toContainText('Phòng 102')
   await page.getByRole('button', { name: 'Tạo 2 hóa đơn' }).click()
-  await expect(page.getByRole('heading', { name: 'Hóa đơn' })).toBeVisible()
+  await expect(page.getByText('Còn 2 phòng chưa gửi')).toBeVisible()
+  await page.goto('/thu-tien')
   await page.getByRole('link', { name: 'Phòng 101' }).click()
   await expect(page.getByText('1.000 → 1.086, 86 kWh × 3.500đ')).toBeVisible()
 
