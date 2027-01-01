@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { openSignedIn } from './support'
 
 test('adds the first room, then corrects it', async ({ page }) => {
-  await openSignedIn(page, '/')
+  await openSignedIn(page, '/phong')
   await expect(page.getByRole('heading', { name: 'Chưa có phòng nào' })).toBeVisible()
   await page.getByRole('button', { name: 'Thêm phòng' }).click()
   const dialog = page.getByRole('dialog')

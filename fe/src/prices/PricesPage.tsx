@@ -73,7 +73,7 @@ function PricesForm(props: {
       await api('PUT', '/prices', { month: values.month, ...amounts })
       // Stays on this month, although the one shown first may now be another.
       props.onMonth(props.month)
-      await queries.invalidateQueries({ queryKey: ['prices'] })
+      await Promise.all([['prices'], ['billing']].map((queryKey) => queries.invalidateQueries({ queryKey })))
       setSaved(true)
     },
     Object.fromEntries(KINDS.map((kind) => [kind, 'Nhập giá, không thu thì nhập 0'])),

@@ -12,6 +12,18 @@ Template:
 - **Trade-off:** …
 ```
 
+## 2027-01-02: A bill never changes
+
+- **Decision:** a discount, an extra charge or a wrong number voids the bill and makes a new one that points to it. Rent is paid after living, a part month counts the first and the last day, and the total is rounded to 1,000 VND with a line for the difference.
+- **Reason:** what the tenant saw stays traceable, and the total always equals the lines.
+- **Trade-off:** several rows for one month, and every query has to leave out the voided ones. The family still has to confirm the rules for the part month and the rounding.
+
+## 2027-01-02: Typed meter numbers wait on the device
+
+- **Decision:** numbers go to the local storage of the browser first and then to the API, with a revision that catches two devices typing different numbers. No full offline mode.
+- **Reason:** the signal in the corridors is weak, and reading 20 meters twice is worse than any conflict.
+- **Trade-off:** numbers that were not sent are lost when the data of the browser is cleared.
+
 ## 2027-01-02: Imported files are read in the browser
 
 - **Decision:** Excel, Word and PDF files are opened in the browser and never uploaded. Only the rows that a person checked are sent to the API. No AI reads them.

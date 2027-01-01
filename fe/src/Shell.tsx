@@ -1,14 +1,27 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router'
+import { flush } from './billing/queue'
 import { type Me, ROLE_NAMES } from './session/session'
 import { Icon, type IconName, Logo } from './ui/icons'
 
 // A page is added here when it works.
 const MENU: { to: string; label: string; icon: IconName }[] = [
+  { to: '/viec', label: 'Việc cần làm', icon: 'tasks' },
+  { to: '/thu-tien', label: 'Hóa đơn', icon: 'money' },
   { to: '/phong', label: 'Phòng', icon: 'rooms' },
   { to: '/cai-dat', label: 'Cài đặt', icon: 'settings' },
 ]
 
 export function Shell({ me }: { me: Me }) {
+  const queries = useQueryClient()
+  // Numbers from before a reload or a lost connection.
+  useEffect(() => {
+    const send = () => flush(queries)
+    send()
+    window.addEventListener('online', send)
+    return () => window.removeEventListener('online', send)
+  }, [queries])
   return (
     <div className="flex h-dvh flex-col wide:flex-row">
       <nav

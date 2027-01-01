@@ -11,6 +11,7 @@
 | Accounts | Sign-in by phone number, temporary passwords, each account sees one property, a log of who changed what |
 | Rooms | Rooms with their first meter readings, tenants, leases with renewal and end, prices that start in a chosen month |
 | Import | Reads Excel, Word and PDF files in the browser. A person completes and checks the rows, then all of them are saved or none |
+| Billing | Meter readings saved while typing, also without a network. Bills for all rooms at once after a check, discounts and corrections |
 | AI | `AiService.write` is the single entry point. It calls OpenAI and uses a template when there is no key, the call fails, or the AI writes a wrong number |
 | Docker | `npm run dev` runs the database, the API and the web app |
 | Server | Release script that returns to the previous version on failure, encrypted backups, restore |
@@ -27,7 +28,7 @@
 | M4 | Deposits, move-out, income and expenses, temporary residence registration, overview | The figures match an independent calculation |
 | M5 | AI payment reminders, room listings, monthly summary | A text with an unknown amount is blocked |
 
-M0 is waiting for a server and a domain. The code of M1 is complete. No real data is entered before M0 is done.
+M0 is waiting for a server and a domain. The code of M1 and M2 is complete. M2 still has to be compared with a month of the paper records. No real data is entered before M0 is done.
 
 ## Later, and why
 
@@ -36,7 +37,7 @@ M0 is waiting for a server and a domain. The code of M1 is complete. No real dat
 | Error tracking (Sentry), alerts when the site is down or a backup fails | A server exists in M0 |
 | Reading scanned PDF files and photos | The family has such files and the data may be read by an outside service |
 | Prompt version in the AI log, and sample cases to compare AI results | Building the AI features in M5 |
-| Installing the web app on the home screen, offline entry | Building meter readings in M2 |
+| Opening the web app without a network | Somebody reads meters where there is no signal at all |
 | Chatbot, `pgvector` | The main flow is stable |
 
 ## Working alone
