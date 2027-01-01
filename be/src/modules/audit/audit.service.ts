@@ -1,0 +1,16 @@
+import { Injectable } from '@nestjs/common'
+import type { EntityManager } from 'typeorm'
+import type { CurrentUser } from '../auth/current-user'
+import { AuditRepository } from './audit.repository'
+
+export type AuditAction = 'user.add' | 'user.reset_password' | 'user.sign_out'
+
+@Injectable()
+export class AuditService {
+  constructor(private readonly repository: AuditRepository) {}
+
+  /** In the transaction of the change, so that neither exists without the other. */
+  async record(tx: EntityManager, by: CurrentUser, action: AuditAction, subjectId: string): Promise<void> {
+    await this.repository.save(tx, { propertyId: by.propertyId, userId: by.userId, action, subjectId })
+  }
+}

@@ -1,5 +1,6 @@
 import type { DataSourceOptions } from 'typeorm'
 import { AiRun } from './entities/ai-run.entity'
+import { AuditEntry } from './entities/audit-entry.entity'
 import { LoginAttempt } from './entities/login-attempt.entity'
 import { Property } from './entities/property.entity'
 import { PropertyMember } from './entities/property-member.entity'
@@ -10,7 +11,7 @@ export function databaseOptions(url: string): DataSourceOptions {
   return {
     type: 'postgres',
     url,
-    entities: [AiRun, LoginAttempt, Property, PropertyMember, Session, User],
+    entities: [AiRun, AuditEntry, LoginAttempt, Property, PropertyMember, Session, User],
     migrations: [`${__dirname}/migrations/*{.ts,.js}`],
     // Tables change through migrations only, and the app never runs them itself.
     synchronize: false,

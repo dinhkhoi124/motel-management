@@ -39,7 +39,24 @@ export class UsersRepository {
     return this.db.getRepository(User).findOneBy({ id })
   }
 
-  async setPassword(userId: string, passwordHash: string, mustChangePassword: boolean): Promise<void> {
-    await this.db.getRepository(User).update(userId, { passwordHash, mustChangePassword })
+  async setPassword(
+    tx: EntityManager,
+    userId: string,
+    passwordHash: string,
+    mustChangePassword: boolean,
+  ): Promise<void> {
+    await tx.update(User, userId, { passwordHash, mustChangePassword })
+  }
+
+  listMembers(propertyId: string): Promise<PropertyMember[]> {
+    return this.db.getRepository(PropertyMember).find({
+      where: { propertyId },
+      relations: { user: true },
+      order: { user: { createdAt: 'ASC' } },
+    })
+  }
+
+  isMember(propertyId: string, userId: string): Promise<boolean> {
+    return this.db.getRepository(PropertyMember).existsBy({ propertyId, userId })
   }
 }

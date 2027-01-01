@@ -13,6 +13,7 @@ export const explainField = (code: string, missing?: string) =>
 const PROBLEMS: Record<string, string> = {
   offline: 'Không có mạng. Kiểm tra Wi-Fi rồi thử lại.',
   password_unchanged: 'Chọn mật khẩu khác với mật khẩu tạm.',
+  phone_taken: 'Số điện thoại này đã có tài khoản.',
   signed_out: 'Lâu rồi chưa dùng, mời đăng nhập lại.',
 }
 

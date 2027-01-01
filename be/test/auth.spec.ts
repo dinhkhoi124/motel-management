@@ -28,13 +28,17 @@ test('every route except sign-in and health needs a session', async () => {
       const handler = route.prototype[name]
       const method = Reflect.getMetadata('method', handler)
       if (method === undefined) continue
-      const path = `/api/${Reflect.getMetadata('path', route)}/${Reflect.getMetadata('path', handler)}`
+      const path =
+        `/api/${Reflect.getMetadata('path', route)}/${Reflect.getMetadata('path', handler)}`.replace(
+          /\/+$/,
+          '',
+        )
       const verb = RequestMethod[method]?.toLowerCase() as 'get'
       const response = await http()[verb](path.replace(/:\w+/g, '00000000-0000-0000-0000-000000000000'))
       if (response.status !== 401) open.push(`${verb} ${path}`)
     }
   }
-  expect(open).toEqual(['post /api/auth/sign-in', 'get /api/health//'])
+  expect(open).toEqual(['post /api/auth/sign-in', 'get /api/health'])
 })
 
 test('a temporary password only opens the page to replace it', async () => {

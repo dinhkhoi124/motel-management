@@ -12,3 +12,5 @@ export const phone = z
       .min(1, 'required')
       .regex(/^0\d{9}$/, 'phone'),
   )
+
+export const name = z.string('required').trim().min(1, 'required').max(100, 'too_long')
