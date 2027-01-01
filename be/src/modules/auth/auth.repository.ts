@@ -28,6 +28,10 @@ export class AuthRepository {
     await this.db.getRepository(LoginAttempt).delete(key)
   }
 
+  async undoAttempt(key: string): Promise<void> {
+    await this.db.getRepository(LoginAttempt).decrement({ key }, 'attempts', 1)
+  }
+
   async deleteExpired(): Promise<void> {
     await this.db.query('DELETE FROM login_attempts WHERE expires_at <= now()')
   }
