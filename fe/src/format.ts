@@ -38,5 +38,12 @@ export function yearAfter(date: string): string {
   return date.endsWith('-02-29') ? next.replace('-29', '-28') : next
 }
 
+/** 2027-01 and 1 give 2027-02. */
+export function addMonths(month: string, count: number): string {
+  const moved = new Date(`${month}-01T00:00:00Z`)
+  moved.setUTCMonth(moved.getUTCMonth() + count)
+  return moved.toISOString().slice(0, 7)
+}
+
 /** 2027-01 as Tháng 1/2027. */
 export const monthText = (month: string) => `Tháng ${Number(month.slice(5))}/${month.slice(0, 4)}`

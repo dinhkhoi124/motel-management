@@ -4,6 +4,7 @@ const FIELD_TEXTS: Record<string, string> = {
   required: 'Chưa nhập ô này',
   phone: 'Số điện thoại gồm 10 số, bắt đầu bằng 0',
   too_short: 'Mật khẩu cần ít nhất 8 ký tự',
+  above_total: 'Nhiều hơn tiền của hóa đơn',
   after_end: 'Phải trước ngày hết hạn của lần ký đầu',
   before_last_end: 'Phải sau ngày hết hạn hiện tại',
   before_last_reading: 'Trước lần đọc số gần nhất',
@@ -26,6 +27,9 @@ export const explainField = (code: string, missing?: string) =>
   (code === 'required' && missing) || FIELD_TEXTS[code] || 'Xem lại ô này'
 
 const PROBLEMS: Record<string, string> = {
+  bills_changed: 'Có phòng vừa đổi số hoặc đổi giá. Xem lại rồi tạo.',
+  invoice_voided: 'Hóa đơn này vừa được thay bằng hóa đơn khác, tải lại trang.',
+  later_billed: 'Phòng này đã có hóa đơn tháng sau. Hủy hóa đơn mới nhất trước.',
   offline: 'Không có mạng. Kiểm tra Wi-Fi rồi thử lại.',
   password_unchanged: 'Chọn mật khẩu khác với mật khẩu tạm.',
   phone_taken: 'Số điện thoại này đã có tài khoản.',

@@ -2,6 +2,10 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider, useQuery }
 import { useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ApiError } from './api'
+import { CheckPage } from './billing/CheckPage'
+import { InvoicePage } from './billing/InvoicePage'
+import { InvoicesPage } from './billing/InvoicesPage'
+import { ReadingsPage } from './billing/ReadingsPage'
 import { ImportPage } from './import/ImportPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { StatusPage } from './pages/StatusPage'
@@ -13,6 +17,7 @@ import { RoomsPage } from './rooms/RoomsPage'
 import { Shell } from './Shell'
 import { FirstPassword, SignIn } from './session/SignIn'
 import { endSession, meQuery } from './session/session'
+import { TasksPage } from './tasks/TasksPage'
 import { LoadFailed, Loading, NotFound, SupportOnly } from './ui/Page'
 
 function createQueries(): QueryClient {
@@ -57,7 +62,12 @@ function SignedIn() {
   return (
     <Routes>
       <Route element={<Shell me={me} />}>
-        <Route index element={<Navigate to="/phong" replace />} />
+        <Route index element={<Navigate to="/viec" replace />} />
+        <Route path="viec" element={<TasksPage />} />
+        <Route path="chot-so/:month" element={<ReadingsPage />} />
+        <Route path="chot-so/:month/kiem-tra" element={<CheckPage />} />
+        <Route path="thu-tien" element={<InvoicesPage />} />
+        <Route path="hoa-don/:id" element={<InvoicePage />} />
         <Route path="phong" element={<RoomsPage />} />
         <Route path="phong/:id" element={<RoomPage />} />
         <Route path="phong/:id/cho-thue" element={<LeasePage />} />

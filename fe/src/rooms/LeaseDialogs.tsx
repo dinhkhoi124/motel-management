@@ -70,8 +70,8 @@ export function EndDialog({ room, lease, onClose }: Props) {
       <form {...form.props}>
         {form.problem && <Notice look="warning">{form.problem}</Notice>}
         <p className="mb-4">
-          {lease.name} dọn đi, phòng chuyển sang trống. Web chưa tính tiền trả phòng, nên tiền cọc và tiền
-          tháng cuối vẫn tính tay.
+          {lease.name} dọn đi, phòng chuyển sang trống. Tiền tháng cuối tính theo số này, xem ở Việc cần làm.
+          Tiền cọc vẫn tính tay.
         </p>
         <Field
           name="endedOn"

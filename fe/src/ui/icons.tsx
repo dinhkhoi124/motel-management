@@ -1,6 +1,14 @@
 import type { ReactNode } from 'react'
 
 const SHAPES = {
+  tasks: <path d="M9 6h11M9 12h11M9 18h11M4 6l.8.8L6.4 5M4 12l.8.8L6.4 11M4 18l.8.8L6.4 17" />,
+  money: (
+    <>
+      <rect x="3" y="6" width="18" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.6" />
+      <path d="M6.5 12h.01M17.5 12h.01" />
+    </>
+  ),
   rooms: <path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6M3 20h18" />,
   settings: (
     <>
