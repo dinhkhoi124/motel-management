@@ -1,12 +1,12 @@
 # Development: compose.yaml mounts the source over these.
-FROM node:24-alpine AS be
+FROM node:26-alpine AS be
 WORKDIR /app/be
 COPY be/package.json be/package-lock.json ./
 RUN npm ci
 COPY be/ ./
 CMD ["npm", "run", "dev"]
 
-FROM node:24-alpine AS fe
+FROM node:26-alpine AS fe
 WORKDIR /app/fe
 COPY fe/package.json fe/package-lock.json ./
 RUN npm ci
@@ -17,7 +17,7 @@ CMD ["npm", "run", "dev", "--", "--host"]
 FROM be AS api-build
 RUN npm run build && npm prune --omit=dev
 
-FROM node:24-alpine AS api
+FROM node:26-alpine AS api
 WORKDIR /app/be
 ENV NODE_ENV=production
 COPY --from=api-build /app/be/package.json ./
