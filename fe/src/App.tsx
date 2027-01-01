@@ -5,6 +5,8 @@ import { ApiError } from './api'
 import { SettingsPage } from './pages/SettingsPage'
 import { StatusPage } from './pages/StatusPage'
 import { UsersPage } from './pages/UsersPage'
+import { RoomPage } from './rooms/RoomPage'
+import { RoomsPage } from './rooms/RoomsPage'
 import { Shell } from './Shell'
 import { FirstPassword, SignIn } from './session/SignIn'
 import { endSession, meQuery } from './session/session'
@@ -52,7 +54,9 @@ function SignedIn() {
   return (
     <Routes>
       <Route element={<Shell me={me} />}>
-        <Route index element={<Navigate to="/cai-dat" replace />} />
+        <Route index element={<Navigate to="/phong" replace />} />
+        <Route path="phong" element={<RoomsPage />} />
+        <Route path="phong/:id" element={<RoomPage />} />
         <Route path="cai-dat" element={<SettingsPage me={me} />} />
         <Route path="cai-dat/nguoi-dung" element={me.role === 'support' ? <UsersPage /> : <SupportOnly />} />
         <Route path="*" element={<NotFound />} />

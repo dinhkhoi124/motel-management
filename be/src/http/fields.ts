@@ -14,3 +14,10 @@ export const phone = z
   )
 
 export const name = z.string('required').trim().min(1, 'required').max(100, 'too_long')
+
+const whole = (max: number) => z.number('required').int('required').min(0, 'required').max(max, 'too_large')
+
+/** Whole VND. The limit is far above any rent here, and stops a few zeros too many. */
+export const money = whole(1_000_000_000)
+
+export const meterValue = whole(9_999_999)

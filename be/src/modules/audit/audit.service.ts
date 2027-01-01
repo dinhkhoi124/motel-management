@@ -3,7 +3,7 @@ import type { EntityManager } from 'typeorm'
 import type { CurrentUser } from '../auth/current-user'
 import { AuditRepository } from './audit.repository'
 
-export type AuditAction = 'user.add' | 'user.reset_password' | 'user.sign_out'
+export type AuditAction = 'room.add' | 'room.change' | 'user.add' | 'user.reset_password' | 'user.sign_out'
 
 @Injectable()
 export class AuditService {
