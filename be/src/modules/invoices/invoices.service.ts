@@ -33,6 +33,10 @@ export class InvoicesService {
     return this.summaries(propertyId, await this.repository.ofMonth(propertyId, `${month}-01`))
   }
 
+  async ofRoom(propertyId: string, roomId: string) {
+    return (await this.summaries(propertyId, await this.repository.ofRoom(propertyId, roomId))).reverse()
+  }
+
   /** Every bill that still needs money, whatever its month is. */
   async unpaid(propertyId: string) {
     return this.summaries(propertyId, await this.repository.unpaid(propertyId))
@@ -55,7 +59,7 @@ export class InvoicesService {
       lines: linesOf(invoice),
       older,
       payments: await this.payments.history(propertyId, id),
-      message: await this.message(invoice, view.left + sumOf(older)),
+      message: await this.message(invoice, view.left, older),
     }
   }
 
@@ -81,15 +85,22 @@ export class InvoicesService {
   }
 
   /** The text for the tenant. The web app puts its own address in place of {link}. */
-  private async message(invoice: Invoice, amount: number): Promise<string> {
+  private async message(
+    invoice: Invoice,
+    left: number,
+    older: { month: string; left: number }[],
+  ): Promise<string> {
     const { message } = await this.settings.find(invoice.propertyId)
     const tenant = invoice.lease?.tenant
+    const monthOf = (month: string) => String(Number(month.slice(5, 7)))
+    const debts = older.map((one) => `${dong(one.left)} còn thiếu tháng ${monthOf(one.month)}`)
+    const amount = dong(left + sumOf(older)) + (debts.length > 0 ? ` (gồm ${debts.join(', ')})` : '')
     return fillMessage(message, {
       gọi: tenant?.address ?? '',
       tên: tenant?.name.split(' ').at(-1) ?? '',
       phòng: invoice.roomCode,
-      tháng: String(Number(invoice.month.slice(5, 7))),
-      tiền: `${new Intl.NumberFormat('vi-VN').format(amount)}đ`,
+      tháng: monthOf(invoice.month),
+      tiền: amount,
       hạn: invoice.dueOn.split('-').reverse().join('/'),
       link: '{link}',
     })
@@ -296,6 +307,8 @@ const summary = (invoice: Invoice, paid: number) => ({
   /** Never below zero. What was paid too much is for the next bill. */
   left: Math.max(0, invoice.total - paid),
 })
+
+const dong = (value: number) => `${new Intl.NumberFormat('vi-VN').format(value)}đ`
 
 const sumOf = (bills: { left: number }[]) => bills.reduce((sum, { left }) => sum + left, 0)
 

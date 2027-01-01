@@ -16,6 +16,11 @@ export class InvoicesRoute {
     return this.controller.list(user, month)
   }
 
+  @Get('room/:roomId')
+  ofRoom(@User() user: CurrentUser, @Id('roomId') roomId: string) {
+    return this.controller.ofRoom(user, roomId)
+  }
+
   @Get('unpaid')
   unpaid(@User() user: CurrentUser) {
     return this.controller.unpaid(user)

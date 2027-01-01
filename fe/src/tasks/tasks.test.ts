@@ -13,7 +13,9 @@ const leases = [{ roomId: '101', endsOn: '2027-02-20' }] as Lease[]
 const row = (change: object) =>
   ({ room: '101', invoice: null, bill: null, used: { electricity: null, water: null }, ...change }) as Row
 const titles = (rows: Row[], hasPrices = true) =>
-  tasksOf({ rooms, leases, billing: { '2027-01': { hasPrices, rows } } }).map(({ title }) => title)
+  tasksOf({ rooms, leases, unpaid: [], unclear: 0, billing: { '2027-01': { hasPrices, rows } } }).map(
+    ({ title }) => title,
+  )
 const LATER = ['Phòng 101 sắp hết hợp đồng', '1 phòng đang trống']
 
 test('the month to finish changes on the 25th', () => {
@@ -36,9 +38,35 @@ test('first the meters, then the bills, then nothing', () => {
 
 test('this month asks only for who has left', () => {
   const of = (rows: Row[]) =>
-    tasksOf({ rooms, leases, billing: { '2027-02': { hasPrices: true, rows } } }).map(({ title }) => title)
+    tasksOf({ rooms, leases, unpaid: [], unclear: 0, billing: { '2027-02': { hasPrices: true, rows } } }).map(
+      ({ title }) => title,
+    )
   expect(of([row({})])).toEqual(LATER)
   expect(of([row({}), row({ leftOn: '2027-02-02', bill: { lines: [], total: 1 } })])[0]).toBe(
     'Tạo hóa đơn tháng 2/2027',
   )
+})
+
+test('bills to send, transfers without a room and late payments', () => {
+  const invoice = (change: object) =>
+    ({ id: 'x', room: '101', left: 1_000_000, sentAt: '2027-02-01', dueOn: '2027-02-05', ...change }) as never
+  const unpaid = [
+    invoice({ sentAt: null }),
+    invoice({ dueOn: '2027-02-02' }),
+    invoice({ dueOn: '2027-01-05' }),
+    invoice({}),
+  ]
+  const tasks = tasksOf({
+    rooms,
+    leases,
+    unpaid,
+    unclear: 2,
+    billing: { '2027-01': { hasPrices: true, rows: [] } },
+  }).slice(0, 3)
+  expect(tasks.map(({ title }) => title)).toEqual([
+    'Gửi 1 hóa đơn',
+    '2 khoản tiền chưa rõ phòng',
+    '2 hóa đơn trễ hạn',
+  ])
+  expect(tasks[2]?.detail).toBe('Phòng 101, 2.000.000đ')
 })

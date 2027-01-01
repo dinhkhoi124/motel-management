@@ -1,4 +1,5 @@
 import { billingMonth, type MonthData, type Row, toRead } from '../billing/billing'
+import type { InvoiceSummary } from '../billing/invoices'
 import { addMonths, dateText, dong, monthText, today } from '../format'
 import { endsSoon, type Lease, type RoomSummary } from '../rooms/rooms'
 
@@ -20,10 +21,13 @@ export const taskMonths = () => {
 export function tasksOf(data: {
   rooms: RoomSummary[]
   leases: Lease[]
+  unpaid: InvoiceSummary[]
+  /** How many transfers wait for a room. */
+  unclear: number
   /** By month. */
   billing: Record<string, MonthData>
 }): Task[] {
-  const { rooms, leases, billing } = data
+  const { rooms, leases, unpaid, unclear, billing } = data
   if (rooms.length === 0)
     return [{ title: 'Thêm phòng', detail: 'Chưa có phòng nào', button: 'Bắt đầu', to: '/phong' }]
   const tasks: Task[] = []
@@ -36,6 +40,7 @@ export function tasksOf(data: {
       to: '/cai-dat/gia',
     })
   for (const month of months) tasks.push(...billingTasks(month, billing[month]?.rows ?? []))
+  tasks.push(...moneyTasks(unpaid, unclear))
   const byRoom = new Map(leases.map((lease) => [lease.roomId, lease]))
   const ending = leases.filter(endsSoon).sort((a, b) => (a.endsOn < b.endsOn ? -1 : 1))
   for (const { roomId, endsOn } of ending)
@@ -52,6 +57,35 @@ export function tasksOf(data: {
       detail: empty.map(({ code }) => code).join(', '),
       button: 'Xem phòng',
       to: empty.length === 1 ? `/phong/${empty[0]?.id}` : '/phong',
+    })
+  return tasks
+}
+
+function moneyTasks(unpaid: InvoiceSummary[], unclear: number): Task[] {
+  const tasks: Task[] = []
+  const unsent = unpaid.filter(({ sentAt }) => !sentAt)
+  const late = unpaid.filter(({ sentAt, dueOn }) => sentAt && dueOn < today())
+  const roomsOf = (invoices: InvoiceSummary[]) => [...new Set(invoices.map(({ room }) => room))].join(', ')
+  if (unsent.length > 0)
+    tasks.push({
+      title: `Gửi ${unsent.length} hóa đơn`,
+      detail: `Phòng ${roomsOf(unsent)}`,
+      button: 'Gửi qua Zalo',
+      to: '/gui-hoa-don',
+    })
+  if (unclear > 0)
+    tasks.push({
+      title: `${unclear} khoản tiền chưa rõ phòng`,
+      detail: 'Chọn phòng để ghi đã đóng',
+      button: 'Xem',
+      to: '/thu-tien?xem=unclear',
+    })
+  if (late.length > 0)
+    tasks.push({
+      title: `${late.length} hóa đơn trễ hạn`,
+      detail: `Phòng ${roomsOf(late)}, ${dong(late.reduce((sum, { left }) => sum + left, 0))}`,
+      button: 'Xem thu tiền',
+      to: '/thu-tien',
     })
   return tasks
 }

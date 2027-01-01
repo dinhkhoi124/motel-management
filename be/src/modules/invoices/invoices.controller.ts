@@ -11,6 +11,10 @@ export class InvoicesController {
     return this.invoices.list(user.propertyId, month)
   }
 
+  ofRoom(user: CurrentUser, roomId: string) {
+    return this.invoices.ofRoom(user.propertyId, roomId)
+  }
+
   unpaid(user: CurrentUser) {
     return this.invoices.unpaid(user.propertyId)
   }

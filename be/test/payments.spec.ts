@@ -74,6 +74,7 @@ test('a bill from last month that is not paid is collected with the new one', as
   const view = await invoice(agent, id)
   expect(view.older).toEqual([{ id: old, month: m2, left: 986_000 }])
   expect(view.message).toContain(new Intl.NumberFormat('vi-VN').format(view.left + 986_000))
+  expect(view.message).toContain('(gồm 986.000đ còn thiếu tháng')
   expect(view.message).toMatch(/^Chào em Thử, tiền trọ phòng \d+ tháng/)
   expect(view.message).toContain('{link}')
 })

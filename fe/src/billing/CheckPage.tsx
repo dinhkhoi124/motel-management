@@ -29,7 +29,7 @@ export function CheckPage() {
       Promise.all(
         [['billing'], ['invoices'], ['prices']].map((queryKey) => queries.invalidateQueries({ queryKey })),
       ),
-    onSuccess: () => navigate(`/thu-tien?thang=${month}`),
+    onSuccess: () => navigate('/gui-hoa-don'),
   })
   if (isPending) return <Loading />
   if (!data) return <LoadFailed error={error} onRetry={refetch} />

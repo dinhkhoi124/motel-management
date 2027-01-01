@@ -12,6 +12,7 @@
 | Rooms | Rooms with their first meter readings, tenants, leases with renewal and end, prices that start in a chosen month |
 | Import | Reads Excel, Word and PDF files in the browser. A person completes and checks the rows, then all of them are saved or none |
 | Billing | Meter readings saved while typing, also without a network. Bills for all rooms at once after a check, discounts and corrections |
+| Payments | Bills sent one by one through Zalo, a page for the tenant with a VietQR code, transfers from SePay that find their bill by a code, unclear transfers, cash, and taking payments back |
 | AI | `AiService.write` is the single entry point. It calls OpenAI and uses a template when there is no key, the call fails, or the AI writes a wrong number |
 | Docker | `npm run dev` runs the database, the API and the web app |
 | Server | Release script that returns to the previous version on failure, encrypted backups, restore |
@@ -28,7 +29,7 @@
 | M4 | Deposits, move-out, income and expenses, temporary residence registration, overview | The figures match an independent calculation |
 | M5 | AI payment reminders, room listings, monthly summary | A text with an unknown amount is blocked |
 
-M0 is waiting for a server and a domain. The code of M1 and M2 is complete. M2 still has to be compared with a month of the paper records. No real data is entered before M0 is done.
+M0 is waiting for a server and a domain. The code of M1 to M3 is complete. M3 still needs a real transfer, a real SePay account and a real iPhone. M2 still has to be compared with a month of the paper records. No real data is entered before M0 is done.
 
 ## Later, and why
 

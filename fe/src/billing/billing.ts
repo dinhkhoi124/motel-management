@@ -16,7 +16,7 @@ export type Reading = ReadingValues & { revision: number }
 export type Kind = 'electricity' | 'water'
 
 export interface Line {
-  kind: 'rent' | 'electricity' | 'water' | 'trash' | 'internet' | 'other' | 'rounding'
+  kind: 'rent' | 'electricity' | 'water' | 'trash' | 'internet' | 'other' | 'rounding' | 'credit'
   label: string | null
   from: number | null
   to: number | null

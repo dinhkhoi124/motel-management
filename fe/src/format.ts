@@ -30,6 +30,8 @@ export function addDays(date: string, days: number): string {
   return moved.toISOString().slice(0, 10)
 }
 
+export const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000
+
 export const dayBefore = (date: string) => addDays(date, -1)
 
 /** The same day next year. 29 February becomes 28 February. */

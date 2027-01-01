@@ -12,6 +12,18 @@ Template:
 - **Trade-off:** …
 ```
 
+## 2027-01-02: Random payment codes, and money is never guessed
+
+- **Decision:** each bill has a random code of fixed length with a check character, such as `NTK7M4QXR3`. Only a code records a transfer. Everything else waits for a person. Payments are never deleted, and what was paid too much becomes a line of the next bill.
+- **Reason:** room names differ in length and change, and a match by amount would sooner or later pay the bill of a neighbour.
+- **Trade-off:** the code does not say which room it is for, and tenants who type their own text create work.
+
+## 2027-01-02: The page of the tenant is plain HTML from the API
+
+- **Decision:** `/h/<token>` with 128 random bits, no name, no phone number, and a QR code that the API draws itself. The address is hidden in the log.
+- **Reason:** it opens fast inside Zalo, works without the web app, and no QR website learns who pays what.
+- **Trade-off:** anyone who gets the link sees the amounts of that bill, and some texts exist twice.
+
 ## 2027-01-02: A bill never changes
 
 - **Decision:** a discount, an extra charge or a wrong number voids the bill and makes a new one that points to it. Rent is paid after living, a part month counts the first and the last day, and the total is rounded to 1,000 VND with a line for the difference.
