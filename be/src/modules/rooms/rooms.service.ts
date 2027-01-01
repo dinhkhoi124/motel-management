@@ -44,7 +44,7 @@ export class RoomsService {
         readOn: reading.readOn,
         electricity: reading.electricity,
         water: reading.water,
-        canCorrect: reading.kind === 'initial',
+        kind: reading.kind,
       },
     }
   }
@@ -54,6 +54,11 @@ export class RoomsService {
     const room = await this.repository.find(propertyId, id)
     if (!room) throw new NotFoundException({ code: 'not_found' })
     return room
+  }
+
+  /** Makes changes to one room take turns until the transaction ends. */
+  async lock(tx: EntityManager, propertyId: string, id: string): Promise<void> {
+    if (!(await this.repository.lock(tx, propertyId, id))) throw new NotFoundException({ code: 'not_found' })
   }
 
   async add(by: CurrentUser, { code, rent, electricity, water }: RoomValues): Promise<string> {
@@ -77,8 +82,8 @@ export class RoomsService {
     id: string,
     { code, rent, electricity, water }: Pick<RoomValues, 'code' | 'rent'> & Partial<RoomValues>,
   ): Promise<void> {
-    await this.find(by.propertyId, id)
     await this.save(async (tx) => {
+      await this.lock(tx, by.propertyId, id)
       await this.repository.update(tx, by.propertyId, id, { code, rent })
       if (electricity !== undefined && water !== undefined)
         await this.meters.correctInitial(tx, by.propertyId, id, { electricity, water })

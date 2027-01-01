@@ -32,7 +32,11 @@ export function useForm(send: (values: Record<string, string>) => Promise<unknow
       const fields = error.code === 'invalid' ? (error.details.fields as Errors) : {}
       setErrors(
         Object.fromEntries(
-          Object.entries(fields).map(([name, code]) => [name, explainField(code, missing[name])]),
+          Object.entries(fields).map(([path, code]) => {
+            // reading.water is the field named water.
+            const name = path.split('.').at(-1) ?? path
+            return [name, explainField(code, missing[name])]
+          }),
         ),
       )
       if (error.code !== 'invalid') setProblem(explain(error))

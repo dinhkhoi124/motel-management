@@ -18,6 +18,10 @@ export class RoomsRepository {
     return this.db.getRepository(Room).findOneBy({ propertyId, id })
   }
 
+  lock(tx: EntityManager, propertyId: string, id: string): Promise<Room | null> {
+    return tx.findOne(Room, { where: { propertyId, id }, lock: { mode: 'pessimistic_write' } })
+  }
+
   async insert(tx: EntityManager, room: Pick<Room, 'propertyId' | 'code' | 'rent'>): Promise<string> {
     const { identifiers } = await tx.insert(Room, room)
     return identifiers[0]?.id

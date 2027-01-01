@@ -30,7 +30,7 @@ test('adds rooms and lists them in the order people expect', async () => {
     id: list[0].id,
     code: '2',
     rent: 2_500_000,
-    reading: { readOn: today(), electricity: 1250, water: 87, canCorrect: true },
+    reading: { readOn: today(), electricity: 1250, water: 87, kind: 'initial' },
   })
 })
 

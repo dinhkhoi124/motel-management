@@ -20,6 +20,10 @@ import { HealthController } from './modules/health/health.controller'
 import { HealthRepository } from './modules/health/health.repository'
 import { HealthRoute } from './modules/health/health.route'
 import { HealthService } from './modules/health/health.service'
+import { LeasesController } from './modules/leases/leases.controller'
+import { LeasesRepository } from './modules/leases/leases.repository'
+import { LeasesRoute } from './modules/leases/leases.route'
+import { LeasesService } from './modules/leases/leases.service'
 import { MetersRepository } from './modules/meters/meters.repository'
 import { MetersService } from './modules/meters/meters.service'
 import { RoomsController } from './modules/rooms/rooms.controller'
@@ -28,6 +32,8 @@ import { RoomsRoute } from './modules/rooms/rooms.route'
 import { RoomsService } from './modules/rooms/rooms.service'
 import { SessionsRepository } from './modules/sessions/sessions.repository'
 import { SessionsService } from './modules/sessions/sessions.service'
+import { TenantsRepository } from './modules/tenants/tenants.repository'
+import { TenantsService } from './modules/tenants/tenants.service'
 import { UsersController } from './modules/users/users.controller'
 import { UsersRepository } from './modules/users/users.repository'
 import { UsersRoute } from './modules/users/users.route'
@@ -50,13 +56,23 @@ export class AppModule {
               response.setHeader('X-Request-Id', id)
               return id
             },
+            // A failed query carries its values, such as a phone number. Only what helps to find it is kept.
+            serializers: {
+              err: ({ type, message, stack, code, constraint }) => ({
+                type,
+                message,
+                stack,
+                code,
+                constraint,
+              }),
+            },
             redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
             autoLogging: { ignore: (req) => req.url === '/api/health' },
           },
         }),
       ],
       // Nest calls the classes with HTTP decorators controllers. Here they are the routes.
-      controllers: [AuthRoute, HealthRoute, RoomsRoute, UsersRoute],
+      controllers: [AuthRoute, HealthRoute, LeasesRoute, RoomsRoute, UsersRoute],
       providers: [
         { provide: ENV, useValue: env },
         {
@@ -77,6 +93,9 @@ export class AppModule {
         HealthController,
         HealthRepository,
         HealthService,
+        LeasesController,
+        LeasesRepository,
+        LeasesService,
         MetersRepository,
         MetersService,
         RoomsController,
@@ -84,6 +103,8 @@ export class AppModule {
         RoomsService,
         SessionsRepository,
         SessionsService,
+        TenantsRepository,
+        TenantsService,
         UsersController,
         UsersRepository,
         UsersService,

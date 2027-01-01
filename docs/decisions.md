@@ -12,6 +12,12 @@ Template:
 - **Trade-off:** …
 ```
 
+## 2027-01-02: Citizen ID numbers are encrypted by the API
+
+- **Decision:** AES-256-GCM with a key from `ID_NUMBER_KEY`. Pages show the last four digits only, and the number is stored only with the consent of the tenant.
+- **Reason:** a copy of the database or a backup alone does not reveal the numbers.
+- **Trade-off:** losing the key loses the numbers, and the database cannot search by them.
+
 ## 2027-01-02: Sessions in the database, passwords with the built-in Argon2id
 
 - **Decision:** a random token in an `HttpOnly` cookie, with only its hash in the database. Passwords use the Argon2id of Node, without another dependency. Every route is closed unless it is marked `@Public()`.

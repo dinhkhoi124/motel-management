@@ -1,19 +1,35 @@
 import type { DataSourceOptions } from 'typeorm'
 import { AiRun } from './entities/ai-run.entity'
 import { AuditEntry } from './entities/audit-entry.entity'
+import { Lease } from './entities/lease.entity'
+import { LeaseTerm } from './entities/lease-term.entity'
 import { LoginAttempt } from './entities/login-attempt.entity'
 import { MeterReading } from './entities/meter-reading.entity'
 import { Property } from './entities/property.entity'
 import { PropertyMember } from './entities/property-member.entity'
 import { Room } from './entities/room.entity'
 import { Session } from './entities/session.entity'
+import { Tenant } from './entities/tenant.entity'
 import { User } from './entities/user.entity'
 
 export function databaseOptions(url: string): DataSourceOptions {
   return {
     type: 'postgres',
     url,
-    entities: [AiRun, AuditEntry, LoginAttempt, MeterReading, Property, PropertyMember, Room, Session, User],
+    entities: [
+      AiRun,
+      AuditEntry,
+      Lease,
+      LeaseTerm,
+      LoginAttempt,
+      MeterReading,
+      Property,
+      PropertyMember,
+      Room,
+      Session,
+      Tenant,
+      User,
+    ],
     migrations: [`${__dirname}/migrations/*{.ts,.js}`],
     // Tables change through migrations only, and the app never runs them itself.
     synchronize: false,

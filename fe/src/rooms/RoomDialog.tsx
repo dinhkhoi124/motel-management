@@ -7,12 +7,12 @@ import { Field } from '../ui/Field'
 import { Notice } from '../ui/Notice'
 import { NumberField } from '../ui/NumberField'
 import { useForm } from '../ui/useForm'
-import type { Room } from './rooms'
+import { type Room, reloadRooms } from './rooms'
 
 /** Adds a room, or changes the given one. */
 export function RoomDialog({ room, onClose }: { room?: Room; onClose: () => void }) {
   const queries = useQueryClient()
-  const withMeters = !room || room.reading?.canCorrect
+  const withMeters = !room || room.reading?.kind === 'initial'
   const form = useForm(
     async (values) => {
       await api(room ? 'PUT' : 'POST', room ? `/rooms/${room.id}` : '/rooms', {
@@ -20,7 +20,7 @@ export function RoomDialog({ room, onClose }: { room?: Room; onClose: () => void
         rent: numberOf(values.rent),
         ...(withMeters && { electricity: numberOf(values.electricity), water: numberOf(values.water) }),
       })
-      await queries.invalidateQueries({ queryKey: ['rooms'] })
+      await reloadRooms(queries)
       onClose()
     },
     {
