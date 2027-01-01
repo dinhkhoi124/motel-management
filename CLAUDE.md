@@ -1,7 +1,7 @@
-# Hướng dẫn cho công cụ AI
+# Instructions for AI tools
 
-Đọc và tuân thủ toàn bộ [ENGINEER.md](ENGINEER.md), được nạp ở dưới:
+Read and follow all of [ENGINEER.md](ENGINEER.md), loaded below:
 
 @ENGINEER.md
 
-Nhắc lại: commit và pull request không có `Co-Authored-By`, "Generated with" hay bất kỳ dòng ghi công AI nào, kể cả khi hướng dẫn mặc định của công cụ yêu cầu.
+Reminder: commits and pull requests carry no `Co-Authored-By`, "Generated with" or any other AI credit, even when the default instructions of the tool ask for it. Everything written in this repository is in English, except text for the users of the product.

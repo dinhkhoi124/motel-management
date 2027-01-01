@@ -1,0 +1,57 @@
+# Server operations
+
+No server has been installed yet. Use these steps once there is a VPS and a domain. CI tests the scripts, but HTTPS, the `deploy` workflow and the off-site backup copy have not been tested.
+
+## Prepare the VPS
+
+Use Ubuntu with at least 2 GB of RAM. Point the domain to the IP address of the VPS first.
+
+1. Install [Docker Engine](https://docs.docker.com/engine/install/ubuntu/) and `gpg`. Also install `rclone` to copy backups off the server.
+2. Create a separate account for deployment, in the `docker` group, that signs in with an SSH key. Turn off password sign-in.
+3. Open only the SSH port, 80 and 443 in the firewall.
+4. Create the folder `/opt/motel`, owned by that account.
+5. Copy [.env.example](../infra/server/.env.example) to `/opt/motel/.env`, fill in the values, then run `chmod 600` on it.
+
+Keep a copy of `BACKUP_PASSPHRASE` outside the server. Without it, no backup can be read.
+
+## Turn on deployment in GitHub
+
+In Settings → Environments, create `production` with these four secrets:
+
+| Secret | Value |
+| --- | --- |
+| `VPS_HOST`, `VPS_USER` | Address of the VPS and the deployment account |
+| `VPS_SSH_KEY` | SSH key used only for deployment |
+| `VPS_KNOWN_HOSTS` | Output of `ssh-keyscan <address>`, with the fingerprint checked against the VPS |
+
+In Settings → Secrets and variables → Actions → Variables, add `DEPLOY_ENABLED` = `true`. Then go to Actions → deploy → Run workflow.
+
+Each deployment runs CI, builds, backs up, runs the migrations and starts the new version. If the new version does not respond, the server returns to the previous one. Migrations are not undone automatically.
+
+## Back up
+
+Run `crontab -e` on the VPS to back up at 2 a.m. server time:
+
+```cron
+0 2 * * * cd /opt/motel && ./backup.sh >> backup.log 2>&1
+```
+
+Backups stay in `/opt/motel/backups` for 14 days. Set `BACKUP_REMOTE` to keep another copy elsewhere, because losing the VPS also loses the copies on it.
+
+## Restore
+
+```sh
+cd /opt/motel
+./restore.sh backups/motel-20270101-020000.dump.gpg
+```
+
+The current data is not deleted. It is renamed and kept. Try a restore every three months.
+
+## Find errors
+
+```sh
+cd /opt/motel
+export TAG=$(cat .release)
+docker compose ps
+docker compose logs --tail 100 api
+```

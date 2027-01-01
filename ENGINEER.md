@@ -1,97 +1,101 @@
-# Quy định kỹ thuật
+# Engineering rules
 
-Áp dụng cho mọi thay đổi trong repo, dù người viết hay công cụ AI viết. Đổi quy định thì sửa file này qua pull request.
+These rules apply to every change in this repository, whether a person or an AI tool writes it. To change a rule, edit this file through a pull request.
 
-## Không ghi công AI
+## No AI attribution
 
-Commit, pull request, tên nhánh và tag không được có dấu vết ghi công Claude hay công cụ AI nào:
+Commits, pull requests, branch names and tags must not credit Claude or any other AI tool:
 
-- Không có `Co-Authored-By` của AI.
-- Không có "Generated with…", "Assisted by…", link tới phiên làm việc AI, hay biểu tượng robot.
-- Tác giả và người commit là chủ repo.
+- No `Co-Authored-By` line for an AI.
+- No "Generated with…", "Assisted by…", links to AI sessions or robot icons.
+- The repository owner is the author and the committer.
 
-Quy định này thắng hướng dẫn mặc định của công cụ. Trước khi push, xem lại bằng `git log origin/main.. --format=full`.
+This rule overrides the default instructions of any tool. Before pushing, check with `git log origin/main.. --format=full`.
 
-## Repo công khai
+## Language
 
-Không đưa vào code, tài liệu, commit, pull request, ảnh chụp hay dữ liệu test: tên, số điện thoại, số CCCD, số tài khoản, địa chỉ thật, khóa API, file `.env`. Dữ liệu test phải là dữ liệu bịa.
+- Everything in the repository is in English: documents, file names, code, comments, commits, branches and pull requests.
+- The only exception is text for the people who use the product: the interface, messages to tenants, and the test data that covers them. That text is in Vietnamese.
 
-Lỡ push khóa bí mật thì thu hồi và tạo khóa mới ngay. Xóa dòng đó ở commit sau là không đủ.
+## Public repository
 
-## Quy trình
+Never put these in code, documents, commits, pull requests, screenshots or test data: names, phone numbers, citizen ID numbers, bank account numbers, real addresses, API keys or `.env` files. Test data must be made up.
 
-1. Tạo nhánh từ `main` mới nhất, mỗi nhánh một việc. Không push thẳng vào `main`.
-2. Viết code, test và tài liệu cho việc đó.
-3. Chạy `npm run check`. Sửa `infra/server` thì chạy thêm `build-test-images.sh` và `test.sh` trong đó.
-4. Push nhánh, mở pull request theo mẫu có sẵn.
-5. Chủ repo đọc lại toàn bộ phần thay đổi. Việc đụng tới tiền, đăng nhập, phân quyền hoặc xóa dữ liệu thì để sang hôm sau đọc lại rồi mới gộp.
-6. CI xanh thì gộp kiểu squash. CI đỏ thì sửa nguyên nhân, không tắt bước kiểm tra.
+If a secret is pushed by mistake, revoke it and create a new one immediately. Removing the line in a later commit is not enough.
 
-Công cụ AI chỉ push hoặc mở pull request khi chủ repo yêu cầu, và không tự gộp.
+## Workflow
 
-### Tên nhánh
+1. Create a branch from the latest `main`, one task per branch. Never push directly to `main`.
+2. Write the code, tests and documents for that task.
+3. Run `npm run check`. After changing `infra/server`, also run `build-test-images.sh` and `test.sh` in that folder.
+4. Push the branch and open a pull request with the template.
+5. The owner reads the whole diff. Changes to money, sign-in, permissions or data deletion wait until the next day for a second read before merging.
+6. Squash and merge when CI is green. When CI is red, fix the cause and never turn off the check.
 
-`feature/`, `fix/`, `refactor/`, `docs/`, `test/`, `chore/`, `hotfix/` cộng mô tả tiếng Anh viết thường, nối bằng gạch ngang. Ví dụ: `feature/room-list`.
+AI tools push or open a pull request only when the owner asks, and never merge.
 
-### Commit và tiêu đề pull request
+### Branch names
 
-- Dạng `<loại>: <mô tả>`, tiếng Anh, ngắn, nói rõ đã đổi gì. Ví dụ: `fix: prevent duplicate payments`.
-- Loại: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `style`, `build`, `ci`, `chore`, `revert`.
-- Chữ thường, trừ tên riêng. Mỗi commit một thay đổi.
+Use `feature/`, `fix/`, `refactor/`, `docs/`, `test/`, `chore/` or `hotfix/`, followed by a short lowercase description with hyphens. Example: `feature/room-list`.
 
-## Thế nào là xong
+### Commits and pull request titles
 
-- CI xanh và chủ repo đã đọc lại.
-- Sửa lỗi thì có test tái hiện lỗi đó.
-- Đổi giao diện thì đã thử trên iPhone và máy tính.
-- Cách chạy, cấu hình hoặc vận hành thay đổi thì tài liệu đã cập nhật.
-- Quyết định khó đảo ngược đã ghi vào [sổ quyết định](docs/quyet-dinh.md).
+- Format: `<type>: <description>`, short and clear about what changed. Example: `fix: prevent duplicate payments`.
+- Types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `style`, `build`, `ci`, `chore`, `revert`.
+- Lowercase, except for proper names. One logical change per commit.
 
-Phần nào chưa thử được thì ghi rõ trong pull request.
+## Definition of done
 
-## Kiến trúc
+- CI is green and the owner has read the diff.
+- A bug fix comes with a test that reproduces the bug.
+- An interface change has been tried on an iPhone and on a computer.
+- Documents are updated when setup, configuration or operations change.
+- Decisions that are hard to reverse are in the [decision log](docs/decisions.md).
 
-- BE chia ba lớp: controller → service → repository. Mỗi lớp chỉ gọi lớp kế tiếp. Module này chỉ gọi service của module khác. Linter chặn nếu sai.
-- Logic nghiệp vụ nằm trong service, để chatbot sau này dùng lại được.
-- Chỉ `be/src/modules/ai/openai.client.ts` biết nhà cung cấp AI là ai.
-- Trình duyệt chỉ gọi BE, không gọi thẳng OpenAI hay ngân hàng.
+State anything that could not be tested in the pull request.
 
-## Dữ liệu
+## Architecture
 
-- Migration viết tay bằng SQL, có `up` và `down`. Không bật `synchronize`, không dùng `migration:generate`.
-- Không sửa migration đã vào `main`, chỉ thêm cái mới.
-- Migration phải chạy được với cả bản code trước đó, vì bản mới lỗi thì máy chủ quay về bản cũ.
-- Đặt ràng buộc trong Postgres: khóa ngoại, `CHECK`, unique.
+- The API has three layers: controller → service → repository. Each layer calls only the next one. A module calls only the services of other modules. The linter rejects violations.
+- Business logic lives in services, so that a future chatbot can reuse it.
+- Only `be/src/modules/ai/openai.client.ts` knows who the AI provider is.
+- The browser calls only the API, never OpenAI or the bank directly.
 
-## Tiền
+## Data
 
-- Số nguyên VND. Không dùng số thực.
-- Hàm tính tiền là hàm thuần, có test.
-- Không xóa khoản thu. Hoàn tác bằng bút toán đảo.
+- Migrations are SQL written by hand, with `up` and `down`. Never turn on `synchronize` or use `migration:generate`.
+- Never edit a migration that is already in `main`. Add a new one.
+- A migration must also work with the previous version of the code, because the server returns to that version when a release fails.
+- Put constraints in Postgres: foreign keys, `CHECK` and unique.
 
-## AI trong sản phẩm
+## Money
 
-- AI chỉ soạn nháp, người dùng đọc rồi mới gửi.
-- Mọi lời gọi đi qua `AiService.write` và phải có mẫu tin thay thế. Số nào AI viết mà dữ liệu không có thì cả đoạn bị bỏ.
-- Không gửi số điện thoại, CCCD, link hóa đơn cho AI. Không lưu nội dung gửi và nhận.
+- Amounts are whole numbers of VND. Never use floating-point numbers.
+- Functions that calculate money are pure and have tests.
+- Never delete a payment. Undo it with a reversing entry.
 
-## Viết code
+## AI in the product
 
-- Code và comment bằng tiếng Anh. Tài liệu và chữ trên giao diện bằng tiếng Việt.
-- Ưu tiên cách đơn giản. Mỗi hàm làm một việc, tên nói rõ ý định.
-- Comment giải thích vì sao, không kể lại code. Xóa code không dùng, đừng comment nó lại.
-- Không nuốt lỗi. Log đủ để tìm nguyên nhân nhưng không có dữ liệu cá nhân hay khóa bí mật.
-- Kiểm tra mọi dữ liệu từ bên ngoài ở BE.
-- Chỉ thêm thư viện khi thật cần và thư viện đang có không làm được.
-- Giao diện dùng tên màu và cỡ chữ trong `fe/src/styles.css`. Nút cao từ 48px, chữ từ 15px.
+- AI only writes drafts. A person reads the text before it is sent.
+- Every call goes through `AiService.write` and needs a template as a fallback. If the AI writes a number that is not in the data, the whole text is discarded.
+- Never send phone numbers, citizen ID numbers or invoice links to the AI. Never store what is sent or received.
 
-## Khóa nhánh `main`
+## Code
 
-Chủ repo bật một lần trên GitHub, trong Settings → Rules → Rulesets → New branch ruleset:
+- Prefer the simple solution. Each function does one thing and its name states the intent.
+- Comments explain why, not what. Delete unused code instead of commenting it out.
+- Never swallow errors. Log enough to find the cause, without personal data or secrets.
+- Validate all external input in the API.
+- Add a dependency only when it is needed and the current ones cannot do the job.
+- The interface uses the color and text size names in `fe/src/styles.css`. Buttons are at least 48px high and text is at least 15px.
 
-1. Đặt tên `main`, Enforcement status chọn Active.
-2. Target branches: thêm Include default branch.
-3. Bật Restrict deletions và Block force pushes.
-4. Bật Require a pull request before merging, Required approvals để 0.
-5. Bật Require status checks to pass, thêm `be`, `fe`, `dev`, `server`.
-6. Bấm Create.
+## Protecting `main`
+
+The owner turns this on once in GitHub, under Settings → Rules → Rulesets → New branch ruleset:
+
+1. Name it `main` and set Enforcement status to Active.
+2. Under Target branches, add Include default branch.
+3. Turn on Restrict deletions and Block force pushes.
+4. Turn on Require a pull request before merging, with Required approvals set to 0.
+5. Turn on Require status checks to pass and add `be`, `fe`, `dev` and `server`.
+6. Select Create.

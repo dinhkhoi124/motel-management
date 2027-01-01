@@ -1,6 +1,6 @@
 name: deploy
 
-# Started by hand. Does nothing until the repository variable DEPLOY_ENABLED is "true": see docs/van-hanh.md.
+# Started by hand. Does nothing until the repository variable DEPLOY_ENABLED is "true": see docs/operations.md.
 on:
   workflow_dispatch:
 

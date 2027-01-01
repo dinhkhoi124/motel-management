@@ -1,18 +1,18 @@
-## Đổi gì
+## What
 
-## Vì sao
+## Why
 
-## Đã thử thế nào
+## Testing
 
-<!-- Ghi cả phần chưa thử được. Đổi giao diện thì kèm ảnh, không có dữ liệu thật. -->
+<!-- Include what could not be tested. Add screenshots for interface changes, without real data. -->
 
-## Rủi ro
+## Risks
 
-<!-- Có đụng tới tiền, đăng nhập, phân quyền hay migration không? Lỗi thì quay lại thế nào? -->
+<!-- Does it touch money, sign-in, permissions or migrations? How can it be undone? -->
 
-## Trước khi gộp
+## Before merging
 
-- [ ] Đã tự đọc lại toàn bộ thay đổi
-- [ ] Có test cho hành vi quan trọng hoặc lỗi vừa sửa
-- [ ] Tài liệu khớp với thay đổi
-- [ ] Không có dữ liệu cá nhân, khóa bí mật hay dòng ghi công AI
+- [ ] I have read the whole diff
+- [ ] Important behavior and fixed bugs have tests
+- [ ] Documents match the change
+- [ ] No personal data, secrets or AI attribution
