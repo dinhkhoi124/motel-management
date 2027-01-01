@@ -32,12 +32,12 @@ M0 chờ máy chủ và tên miền. M1 chờ duyệt thiết kế.
 | --- | --- |
 | Thư viện định tuyến, lấy dữ liệu, bộ thành phần giao diện | Làm màn hình thật đầu tiên ở M1 |
 | Test bằng trình duyệt (Playwright) | Có luồng đăng nhập ở M1 |
-| Theo dõi lỗi (Sentry) và giám sát từ ngoài | Có máy chủ ở M0 |
+| Theo dõi lỗi (Sentry) và cảnh báo khi web sập hoặc sao lưu hỏng | Có máy chủ ở M0 |
+| Mã yêu cầu trên màn hình lỗi để tra log | Có màn hình thật ở M1 |
+| Ghi phiên bản prompt, bộ tình huống mẫu để so kết quả AI | Làm tính năng AI ở M5 |
 | Cài web lên màn hình chính, nhập khi mất mạng | Làm chốt số ở M2 |
 | Chatbot, `pgvector` | Luồng chính chạy ổn định |
 
 ## Cách làm việc một mình
 
-1. Tạo nhánh từ `main`, mỗi nhánh một việc nhỏ.
-2. Mở pull request để CI chạy, xem lại phần thay đổi của chính mình.
-3. CI xanh thì gộp kiểu squash.
+Theo [ENGINEER.md](../ENGINEER.md). Lý do của các lựa chọn lớn nằm trong [sổ quyết định](quyet-dinh.md).

@@ -44,9 +44,9 @@ Sau khi đổi thư viện, chạy `npm run dev` lại để Docker cài theo.
 | `fe/` | Giao diện: React, Vite, Tailwind. Màu và cỡ chữ ở `fe/src/styles.css` |
 | `infra/` | Docker cho máy lập trình và máy chủ, script cài bản mới, sao lưu, khôi phục |
 | `.github/` | CI, deploy, cập nhật thư viện hằng tháng |
-| `docs/` | [Kế hoạch và lộ trình](docs/ke-hoach.md), [vận hành máy chủ](docs/van-hanh.md) |
+| `docs/` | [Kế hoạch và lộ trình](docs/ke-hoach.md), [vận hành máy chủ](docs/van-hanh.md), [sổ quyết định](docs/quyet-dinh.md) |
 
-Quy ước viết code: [CLAUDE.md](CLAUDE.md).
+Quy định kỹ thuật và quy trình: [ENGINEER.md](ENGINEER.md).
 
 ## Đổi cấu trúc dữ liệu
 
