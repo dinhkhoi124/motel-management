@@ -15,6 +15,7 @@ export type AuditAction =
   | 'lease.end'
   | 'lease.renew'
   | 'lease.reopen'
+  | 'residence.export'
   | 'payment.cash'
   | 'payment.undo'
   | 'prices.save'

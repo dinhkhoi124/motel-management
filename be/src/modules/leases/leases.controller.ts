@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import type { CurrentUser } from '../auth/current-user'
-import type { LeaseBody, NewLeaseBody, RenewalBody } from './leases.schema'
+import type { LeaseBody, NewLeaseBody, RenewalBody, ResidenceBody } from './leases.schema'
 import { LeasesService } from './leases.service'
 
 @Injectable()
@@ -17,6 +17,10 @@ export class LeasesController {
 
   async change(user: CurrentUser, id: string, { reading, ...values }: LeaseBody): Promise<void> {
     await this.leases.change(user, id, values, reading)
+  }
+
+  residence(user: CurrentUser, { password }: ResidenceBody) {
+    return this.leases.residence(user, password)
   }
 
   async renew(user: CurrentUser, id: string, body: RenewalBody): Promise<void> {

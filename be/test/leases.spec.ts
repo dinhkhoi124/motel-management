@@ -3,7 +3,7 @@ import type { DataSource } from 'typeorm'
 import { addMonths, dayAfter, lastDay, today } from '../src/dates'
 import { decryptIdNumber } from '../src/modules/tenants/id-number'
 import { moveOut, setPrices } from './billing-support'
-import { ID_NUMBER_KEY, signedIn, startApp } from './support'
+import { ID_NUMBER_KEY, PASSWORD, signedIn, startApp } from './support'
 
 let app: NestExpressApplication
 let db: DataSource
@@ -232,4 +232,32 @@ test('the audit log names no person', async () => {
   const text = JSON.stringify(await db.query('SELECT * FROM audit_log'))
   expect(text).toContain('lease.add')
   for (const secret of ['Nguyễn', '0900000111', '3456']) expect(text).not.toContain(secret)
+})
+
+test('the list for the police needs the password each time and leaves a record', async () => {
+  const other = await signedIn(app, '0900000077')
+  const create = async (code: string, change = {}) => {
+    const room = { code, rent: 2_500_000, electricity: 1250, water: 87 }
+    const roomId = (await other.post('/api/rooms').send(room).expect(201)).body.id
+    await other.post('/api/leases').send(lease(roomId, change)).expect(201)
+  }
+  await create('10')
+  await create('9', { idNumber: ID_NUMBER, idNumberConsent: true })
+  const ask = (password: string) => other.post('/api/leases/residence').send({ password })
+  expect((await ask('sai-mat-khau').expect(400)).body.fields).toEqual({ password: 'wrong_password' })
+  const { body, headers } = await ask(PASSWORD).expect(200)
+  expect(headers['cache-control']).toBe('no-store')
+  const person = { name: 'Nguyễn Văn Thử', phone: '0900000111', occupants: 2 }
+  const dates = { startedOn: '2026-03-01', endsOn: '2027-02-28' }
+  expect(body).toEqual([
+    { code: '9', idNumber: ID_NUMBER, ...person, ...dates },
+    { code: '10', idNumber: null, ...person, ...dates },
+  ])
+  const count = async () =>
+    (await db.query("SELECT count(*)::int FROM audit_log WHERE action = 'residence.export'"))[0].count
+  expect(await count()).toBe(1)
+  // Guessing stops, also with the right password.
+  for (let attempt = 0; attempt < 5; attempt++) await ask('sai-mat-khau').expect(400)
+  expect((await ask(PASSWORD).expect(429)).body.code).toBe('locked')
+  expect(await count()).toBe(1)
 })

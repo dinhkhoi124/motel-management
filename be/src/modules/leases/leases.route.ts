@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, Post, Put } from '@nestjs/common'
+import { Controller, Get, Header, HttpCode, Post, Put } from '@nestjs/common'
 import { Id } from '../../http/id'
 import { ValidBody } from '../../http/valid-body'
 import { User } from '../auth/auth.decorators'
@@ -10,7 +10,9 @@ import {
   type NewLeaseBody,
   newLeaseSchema,
   type RenewalBody,
+  type ResidenceBody,
   renewalSchema,
+  residenceSchema,
 } from './leases.schema'
 
 @Controller('leases')
@@ -25,6 +27,14 @@ export class LeasesRoute {
   @Post()
   add(@User() user: CurrentUser, @ValidBody(newLeaseSchema) body: NewLeaseBody) {
     return this.controller.add(user, body)
+  }
+
+  /** A POST, because it carries the password and leaves a record. */
+  @Post('residence')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  residence(@User() user: CurrentUser, @ValidBody(residenceSchema) body: ResidenceBody) {
+    return this.controller.residence(user, body)
   }
 
   @Put(':id')

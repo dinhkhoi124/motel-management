@@ -17,6 +17,7 @@ import { SettingsPage } from './pages/SettingsPage'
 import { StatusPage } from './pages/StatusPage'
 import { UsersPage } from './pages/UsersPage'
 import { PricesPage } from './prices/PricesPage'
+import { ResidencePage } from './residence/ResidencePage'
 import { LeasePage } from './rooms/LeasePage'
 import { MoveOutPage } from './rooms/MoveOutPage'
 import { RoomPage } from './rooms/RoomPage'
@@ -71,6 +72,7 @@ function SignedIn() {
       <Route element={<Shell me={me} />}>
         <Route index element={<Navigate to="/tong-quan" replace />} />
         <Route path="tong-quan" element={<OverviewPage />} />
+        <Route path="cai-dat/tam-tru" element={<ResidencePage />} />
         <Route path="thu-chi" element={<MoneyPage />} />
         <Route path="viec" element={<TasksPage />} />
         <Route path="chot-so/:month" element={<ReadingsPage />} />
