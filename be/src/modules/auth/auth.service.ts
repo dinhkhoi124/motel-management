@@ -32,7 +32,8 @@ export class AuthService {
     const network = networkOf(address)
     // By phone and network together, so that a stranger cannot lock the owner out at home.
     const key = sha256(`phone ${phone} ${network}`)
-    await this.attempt(sha256(`network ${network}`), ATTEMPTS_PER_NETWORK)
+    const networkKey = sha256(`network ${network}`)
+    await this.attempt(networkKey, ATTEMPTS_PER_NETWORK)
     const used = await this.attempt(key, ATTEMPTS_PER_PHONE)
 
     const member = await this.users.checkPassword(phone, password)
@@ -42,6 +43,8 @@ export class AuthService {
       throw new UnauthorizedException({ code: 'wrong_credentials', attemptsLeft })
     }
     await this.repository.clearAttempts(key)
+    // Only this one. Clearing them all would let one known account hide many guesses on others.
+    await this.repository.undoAttempt(networkKey)
     await this.repository.deleteExpired()
     return this.sessions.start(member.propertyId, member.userId, device)
   }
