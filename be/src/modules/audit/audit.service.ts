@@ -8,6 +8,7 @@ export type AuditAction =
   | 'lease.change'
   | 'lease.end'
   | 'lease.renew'
+  | 'prices.save'
   | 'room.add'
   | 'room.change'
   | 'user.add'
@@ -19,7 +20,12 @@ export class AuditService {
   constructor(private readonly repository: AuditRepository) {}
 
   /** In the transaction of the change, so that neither exists without the other. */
-  async record(tx: EntityManager, by: CurrentUser, action: AuditAction, subjectId: string): Promise<void> {
+  async record(
+    tx: EntityManager,
+    by: CurrentUser,
+    action: AuditAction,
+    subjectId: string | null,
+  ): Promise<void> {
     await this.repository.save(tx, { propertyId: by.propertyId, userId: by.userId, action, subjectId })
   }
 }

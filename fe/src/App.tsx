@@ -5,6 +5,7 @@ import { ApiError } from './api'
 import { SettingsPage } from './pages/SettingsPage'
 import { StatusPage } from './pages/StatusPage'
 import { UsersPage } from './pages/UsersPage'
+import { PricesPage } from './prices/PricesPage'
 import { LeasePage } from './rooms/LeasePage'
 import { RoomPage } from './rooms/RoomPage'
 import { RoomsPage } from './rooms/RoomsPage'
@@ -61,6 +62,7 @@ function SignedIn() {
         <Route path="phong/:id/cho-thue" element={<LeasePage />} />
         <Route path="phong/:id/hop-dong" element={<LeasePage edit />} />
         <Route path="cai-dat" element={<SettingsPage me={me} />} />
+        <Route path="cai-dat/gia" element={<PricesPage />} />
         <Route path="cai-dat/nguoi-dung" element={me.role === 'support' ? <UsersPage /> : <SupportOnly />} />
         <Route path="*" element={<NotFound />} />
       </Route>

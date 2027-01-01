@@ -14,6 +14,7 @@ const FIELD_TEXTS: Record<string, string> = {
   date: 'Xem lại năm',
   id_number: 'Số CCCD gồm 12 số',
   in_future: 'Ngày này chưa tới',
+  month_closed: 'Tháng này không đổi giá được nữa',
   too_large: 'Số này lớn quá, xem lại số 0',
   too_long: 'Nội dung quá dài',
 }
