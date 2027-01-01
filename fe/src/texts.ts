@@ -4,6 +4,7 @@ const FIELD_TEXTS: Record<string, string> = {
   required: 'Chưa nhập ô này',
   phone: 'Số điện thoại gồm 10 số, bắt đầu bằng 0',
   too_short: 'Mật khẩu cần ít nhất 8 ký tự',
+  too_large: 'Số này lớn quá, xem lại số 0',
   too_long: 'Nội dung quá dài',
 }
 
@@ -14,6 +15,9 @@ const PROBLEMS: Record<string, string> = {
   offline: 'Không có mạng. Kiểm tra Wi-Fi rồi thử lại.',
   password_unchanged: 'Chọn mật khẩu khác với mật khẩu tạm.',
   phone_taken: 'Số điện thoại này đã có tài khoản.',
+  reading_in_use: 'Số điện nước này đã dùng cho hợp đồng nên không sửa được.',
+  room_taken: 'Đã có phòng mang số này.',
+  not_found: 'Phần này không còn nữa, tải lại trang.',
   signed_out: 'Lâu rồi chưa dùng, mời đăng nhập lại.',
 }
 

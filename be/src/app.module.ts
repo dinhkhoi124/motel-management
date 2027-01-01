@@ -20,6 +20,12 @@ import { HealthController } from './modules/health/health.controller'
 import { HealthRepository } from './modules/health/health.repository'
 import { HealthRoute } from './modules/health/health.route'
 import { HealthService } from './modules/health/health.service'
+import { MetersRepository } from './modules/meters/meters.repository'
+import { MetersService } from './modules/meters/meters.service'
+import { RoomsController } from './modules/rooms/rooms.controller'
+import { RoomsRepository } from './modules/rooms/rooms.repository'
+import { RoomsRoute } from './modules/rooms/rooms.route'
+import { RoomsService } from './modules/rooms/rooms.service'
 import { SessionsRepository } from './modules/sessions/sessions.repository'
 import { SessionsService } from './modules/sessions/sessions.service'
 import { UsersController } from './modules/users/users.controller'
@@ -50,7 +56,7 @@ export class AppModule {
         }),
       ],
       // Nest calls the classes with HTTP decorators controllers. Here they are the routes.
-      controllers: [AuthRoute, HealthRoute, UsersRoute],
+      controllers: [AuthRoute, HealthRoute, RoomsRoute, UsersRoute],
       providers: [
         { provide: ENV, useValue: env },
         {
@@ -71,6 +77,11 @@ export class AppModule {
         HealthController,
         HealthRepository,
         HealthService,
+        MetersRepository,
+        MetersService,
+        RoomsController,
+        RoomsRepository,
+        RoomsService,
         SessionsRepository,
         SessionsService,
         UsersController,

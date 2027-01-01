@@ -1,0 +1,97 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
+import type { EntityManager } from 'typeorm'
+import type { Room } from '../../database/entities/room.entity'
+import { isDuplicate } from '../../database/errors'
+import { today } from '../../dates'
+import { AuditService } from '../audit/audit.service'
+import type { CurrentUser } from '../auth/current-user'
+import { MetersService } from '../meters/meters.service'
+import { RoomsRepository } from './rooms.repository'
+
+export interface RoomValues {
+  code: string
+  rent: number
+  electricity: number
+  water: number
+}
+
+// 2 comes before 10, and A2 before A10.
+const byCode = new Intl.Collator('vi', { numeric: true })
+
+@Injectable()
+export class RoomsService {
+  constructor(
+    private readonly repository: RoomsRepository,
+    private readonly meters: MetersService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async list(propertyId: string) {
+    const rooms = await this.repository.list(propertyId)
+    return rooms
+      .sort((a, b) => byCode.compare(a.code, b.code))
+      .map(({ id, code, rent }) => ({ id, code, rent }))
+  }
+
+  async get(propertyId: string, id: string) {
+    const { code, rent } = await this.find(propertyId, id)
+    const reading = await this.meters.latest(propertyId, id)
+    return {
+      id,
+      code,
+      rent,
+      reading: reading && {
+        readOn: reading.readOn,
+        electricity: reading.electricity,
+        water: reading.water,
+        canCorrect: reading.kind === 'initial',
+      },
+    }
+  }
+
+  /** The room of this property, or a 404. */
+  async find(propertyId: string, id: string): Promise<Room> {
+    const room = await this.repository.find(propertyId, id)
+    if (!room) throw new NotFoundException({ code: 'not_found' })
+    return room
+  }
+
+  async add(by: CurrentUser, { code, rent, electricity, water }: RoomValues): Promise<string> {
+    return this.save(async (tx) => {
+      const roomId = await this.repository.insert(tx, { propertyId: by.propertyId, code, rent })
+      await this.meters.record(tx, {
+        propertyId: by.propertyId,
+        roomId,
+        kind: 'initial',
+        readOn: today(),
+        electricity,
+        water,
+      })
+      await this.audit.record(tx, by, 'room.add', roomId)
+      return roomId
+    })
+  }
+
+  async change(
+    by: CurrentUser,
+    id: string,
+    { code, rent, electricity, water }: Pick<RoomValues, 'code' | 'rent'> & Partial<RoomValues>,
+  ): Promise<void> {
+    await this.find(by.propertyId, id)
+    await this.save(async (tx) => {
+      await this.repository.update(tx, by.propertyId, id, { code, rent })
+      if (electricity !== undefined && water !== undefined)
+        await this.meters.correctInitial(tx, by.propertyId, id, { electricity, water })
+      await this.audit.record(tx, by, 'room.change', id)
+    })
+  }
+
+  private async save<T>(work: (tx: EntityManager) => Promise<T>): Promise<T> {
+    try {
+      return await this.repository.transaction(work)
+    } catch (error) {
+      if (isDuplicate(error, 'rooms_property_code_key')) throw new ConflictException({ code: 'room_taken' })
+      throw error
+    }
+  }
+}
