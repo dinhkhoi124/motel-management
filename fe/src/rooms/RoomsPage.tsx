@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { dateText } from '../format'
-import { Button } from '../ui/Button'
+import { Button, ButtonLink } from '../ui/Button'
 import { Card } from '../ui/Facts'
 import { LoadFailed, Loading, Page } from '../ui/Page'
 import { Tabs } from '../ui/Tabs'
@@ -33,10 +33,13 @@ export function RoomsPage() {
     <Page title="Phòng" wide action={rooms.data.length > 0 && <Button onClick={add}>Thêm phòng</Button>}>
       {rooms.data.length === 0 ? (
         <Card title="Chưa có phòng nào">
-          <p className="mb-5">Thêm từng phòng kèm giá thuê và số điện nước hiện tại.</p>
-          <Button look="primary" onClick={add}>
-            Thêm phòng
-          </Button>
+          <p className="mb-5">Nhập từ file Excel, Word, PDF đang có, hoặc thêm từng phòng.</p>
+          <div className="flex flex-wrap gap-2.5">
+            <ButtonLink look="primary" to="/phong/nhap-file">
+              Nhập từ file
+            </ButtonLink>
+            <Button onClick={add}>Thêm phòng</Button>
+          </div>
         </Card>
       ) : (
         <>
@@ -55,6 +58,9 @@ export function RoomsPage() {
               <RoomCard key={room.id} room={room} lease={byRoom.get(room.id)} />
             ))}
           </ul>
+          <ButtonLink look="link" to="/phong/nhap-file" className="mt-4">
+            Nhập từ file Excel, Word, PDF
+          </ButtonLink>
         </>
       )}
       {adding && <RoomDialog onClose={() => setAdding(false)} />}

@@ -12,6 +12,12 @@ Template:
 - **Trade-off:** …
 ```
 
+## 2027-01-02: Imported files are read in the browser
+
+- **Decision:** Excel, Word and PDF files are opened in the browser and never uploaded. Only the rows that a person checked are sent to the API. No AI reads them.
+- **Reason:** the files hold phone numbers and citizen ID numbers of tenants, and a file that never arrives cannot leak or be kept by mistake.
+- **Trade-off:** scanned PDF files and photos cannot be read, and the person may have to choose the right columns.
+
 ## 2027-01-02: Citizen ID numbers are encrypted by the API
 
 - **Decision:** AES-256-GCM with a key from `ID_NUMBER_KEY`. Pages show the last four digits only, and the number is stored only with the consent of the tenant.
