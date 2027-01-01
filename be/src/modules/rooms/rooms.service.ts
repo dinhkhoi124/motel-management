@@ -16,7 +16,8 @@ export interface RoomValues {
 }
 
 // 2 comes before 10, and A2 before A10.
-const byCode = new Intl.Collator('vi', { numeric: true })
+const collator = new Intl.Collator('vi', { numeric: true })
+export const byCode = (a: { code: string }, b: { code: string }) => collator.compare(a.code, b.code)
 
 @Injectable()
 export class RoomsService {
@@ -28,9 +29,7 @@ export class RoomsService {
 
   async list(propertyId: string) {
     const rooms = await this.repository.list(propertyId)
-    return rooms
-      .sort((a, b) => byCode.compare(a.code, b.code))
-      .map(({ id, code, rent }) => ({ id, code, rent }))
+    return rooms.sort(byCode).map(({ id, code, rent }) => ({ id, code, rent }))
   }
 
   async get(propertyId: string, id: string) {

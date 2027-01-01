@@ -15,3 +15,12 @@ export function addMonths(month: string, count: number): string {
   moved.setUTCMonth(moved.getUTCMonth() + count)
   return moved.toISOString().slice(0, 7)
 }
+
+export const firstDay = (month: string) => `${month}-01`
+export const lastDay = (month: string) => `${month}-${String(daysIn(month)).padStart(2, '0')}`
+
+export function daysIn(month: string): number {
+  const last = new Date(`${addMonths(month, 1)}-01T00:00:00Z`)
+  last.setUTCDate(0)
+  return last.getUTCDate()
+}

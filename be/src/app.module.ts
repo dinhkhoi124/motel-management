@@ -16,6 +16,10 @@ import { AuthGuard } from './modules/auth/auth.guard'
 import { AuthRepository } from './modules/auth/auth.repository'
 import { AuthRoute } from './modules/auth/auth.route'
 import { AuthService } from './modules/auth/auth.service'
+import { BillingController } from './modules/billing/billing.controller'
+import { BillingRepository } from './modules/billing/billing.repository'
+import { BillingRoute } from './modules/billing/billing.route'
+import { BillingService } from './modules/billing/billing.service'
 import { HealthController } from './modules/health/health.controller'
 import { HealthRepository } from './modules/health/health.repository'
 import { HealthRoute } from './modules/health/health.route'
@@ -24,6 +28,10 @@ import { ImportsController } from './modules/imports/imports.controller'
 import { ImportsRepository } from './modules/imports/imports.repository'
 import { ImportsRoute } from './modules/imports/imports.route'
 import { ImportsService } from './modules/imports/imports.service'
+import { InvoicesController } from './modules/invoices/invoices.controller'
+import { InvoicesRepository } from './modules/invoices/invoices.repository'
+import { InvoicesRoute } from './modules/invoices/invoices.route'
+import { InvoicesService } from './modules/invoices/invoices.service'
 import { LeasesController } from './modules/leases/leases.controller'
 import { LeasesRepository } from './modules/leases/leases.repository'
 import { LeasesRoute } from './modules/leases/leases.route'
@@ -80,7 +88,17 @@ export class AppModule {
         }),
       ],
       // Nest calls the classes with HTTP decorators controllers. Here they are the routes.
-      controllers: [AuthRoute, HealthRoute, ImportsRoute, LeasesRoute, PricesRoute, RoomsRoute, UsersRoute],
+      controllers: [
+        AuthRoute,
+        BillingRoute,
+        HealthRoute,
+        ImportsRoute,
+        InvoicesRoute,
+        LeasesRoute,
+        PricesRoute,
+        RoomsRoute,
+        UsersRoute,
+      ],
       providers: [
         { provide: ENV, useValue: env },
         {
@@ -98,12 +116,18 @@ export class AppModule {
         AuthController,
         AuthRepository,
         AuthService,
+        BillingController,
+        BillingRepository,
+        BillingService,
         HealthController,
         HealthRepository,
         HealthService,
         ImportsController,
         ImportsRepository,
         ImportsService,
+        InvoicesController,
+        InvoicesRepository,
+        InvoicesService,
         LeasesController,
         LeasesRepository,
         LeasesService,

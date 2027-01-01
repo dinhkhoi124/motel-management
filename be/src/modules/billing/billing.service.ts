@@ -1,0 +1,232 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
+import type { EntityManager } from 'typeorm'
+import type { Invoice } from '../../database/entities/invoice.entity'
+import type { MeterReading } from '../../database/entities/meter-reading.entity'
+import type { ReadingDraft } from '../../database/entities/reading-draft.entity'
+import { addMonths, firstDay, lastDay } from '../../dates'
+import type { CurrentUser } from '../auth/current-user'
+import { InvoicesService } from '../invoices/invoices.service'
+import { LeasesService, type LeaseWithTerms } from '../leases/leases.service'
+import { type DraftValues, draftView, MetersService } from '../meters/meters.service'
+import { PricesService, type PriceValues } from '../prices/prices.service'
+import { byCode, RoomsService } from '../rooms/rooms.service'
+import { calculateBill } from './bill'
+import { BillingRepository } from './billing.repository'
+import { type HighUsage, highUsage } from './usage'
+
+type Kind = HighUsage['kind']
+type Numbers = Pick<MeterReading, 'electricity' | 'water' | 'electricityUsed' | 'waterUsed'>
+
+@Injectable()
+export class BillingService {
+  constructor(
+    private readonly repository: BillingRepository,
+    private readonly leases: LeasesService,
+    private readonly rooms: RoomsService,
+    private readonly meters: MetersService,
+    private readonly prices: PricesService,
+    private readonly invoices: InvoicesService,
+  ) {}
+
+  /** Everybody who has to pay for the month, with what is known so far and what they would owe. */
+  async month(propertyId: string, month: string) {
+    const prices = await this.prices.forMonth(propertyId, month)
+    const rows = await this.rows(propertyId, month, prices)
+    return { hasPrices: prices !== null, rows: rows.map(({ view }) => view) }
+  }
+
+  async saveReading(
+    by: CurrentUser,
+    month: string,
+    leaseId: string,
+    values: DraftValues & { revision: number },
+  ) {
+    const { propertyId } = by
+    const prices = await this.prices.forMonth(propertyId, month)
+    const find = async (tx?: EntityManager) =>
+      (await this.rows(propertyId, month, prices, tx)).find(({ view }) => view.leaseId === leaseId)?.view ??
+      missing()
+    const { roomId } = await find()
+    return this.repository.transaction(async (tx) => {
+      await this.rooms.lock(tx, propertyId, roomId)
+      const row = await find(tx)
+      if (row.invoice || row.isLocked) throw new ConflictException({ code: 'already_billed' })
+      if (row.leftOn) throw new ConflictException({ code: 'moved_out' })
+      await this.meters.saveDraft(tx, by, leaseId, month, values)
+      return find(tx)
+    })
+  }
+
+  /**
+   * Makes the bills that the person has just checked. `total` is what they saw. If a number changed since then,
+   * nothing is made and they look again. Bills that exist already are left alone, so a second press is harmless.
+   */
+  async createInvoices(
+    by: CurrentUser,
+    month: string,
+    bills: { leaseId: string; total: number }[],
+  ): Promise<number> {
+    const { propertyId } = by
+    const prices = await this.prices.forMonth(propertyId, month)
+    const before = new Map((await this.rows(propertyId, month, prices)).map((row) => [row.view.leaseId, row]))
+    const roomIds = new Set(bills.map(({ leaseId }) => before.get(leaseId)?.view.roomId ?? missing()))
+    return this.repository.transaction(async (tx) => {
+      // Always in the same order, so that two phones cannot wait for each other.
+      for (const roomId of [...roomIds].sort()) await this.rooms.lock(tx, propertyId, roomId)
+      const rows = new Map((await this.rows(propertyId, month, prices, tx)).map((r) => [r.view.leaseId, r]))
+      let created = 0
+      for (const { leaseId, total } of bills) {
+        const { view, to, readingId } = rows.get(leaseId) ?? missing()
+        if (view.invoice) continue
+        if (!view.bill || !to || view.bill.total !== total)
+          throw new ConflictException({ code: 'bills_changed' })
+        const stay = { propertyId, roomId: view.roomId, leaseId }
+        const invoice = {
+          leaseId,
+          roomCode: view.room,
+          readingId: readingId ?? (await this.meters.finish(tx, stay, month, to)),
+        }
+        await this.invoices.create(tx, by, invoice, month, view.bill)
+        created++
+      }
+      return created
+    })
+  }
+
+  private async rows(
+    propertyId: string,
+    month: string,
+    prices: PriceValues | null,
+    tx?: EntityManager,
+  ): Promise<Row[]> {
+    const leases = await this.leases.during(propertyId, firstDay(month), lastDay(month), tx)
+    const ids = leases.map(({ id }) => id)
+    const readings = await this.meters.ofLeases(propertyId, ids, tx)
+    const drafts = await this.meters.drafts(propertyId, month, tx)
+    const invoices = await this.invoices.ofLeases(propertyId, ids, tx)
+    return leases
+      .flatMap(
+        (lease) =>
+          rowOf({
+            lease,
+            month,
+            prices,
+            readings: readings.filter(({ leaseId }) => leaseId === lease.id),
+            draft: drafts.find(({ leaseId }) => leaseId === lease.id),
+            invoices: invoices.filter(({ leaseId }) => leaseId === lease.id),
+          }) ?? [],
+      )
+      .sort((a, b) => byCode({ code: a.view.room }, { code: b.view.room }))
+  }
+}
+
+type Row = NonNullable<ReturnType<typeof rowOf>>
+
+function rowOf(known: {
+  lease: LeaseWithTerms
+  month: string
+  prices: PriceValues | null
+  readings: MeterReading[]
+  draft?: ReadingDraft
+  /** The oldest first. */
+  invoices: Invoice[]
+}) {
+  const { lease, month, prices, readings, draft, invoices } = known
+  const invoice = invoices.find((one) => one.month === firstDay(month))
+  const before = invoices.filter((one) => one.month < firstDay(month))
+  const from =
+    readings.find(({ id }) => id === before.at(-1)?.readingId) ??
+    readings.find(({ kind }) => kind === 'move_in')
+  if (!from) throw new Error(`Lease ${lease.id} has no first reading`)
+  const first = firstMonth(lease.startedOn, readings.find(({ kind }) => kind === 'move_in') ?? from)
+  if (month < first && !invoice) return null
+
+  // Somebody who left has given their last numbers already.
+  const moveOut = readings.find(({ kind }) => kind === 'move_out')
+  const to = moveOut ? sinceLastBill(moveOut, from) : draft && complete(draft)
+  const used = {
+    electricity: usedOf('electricity', from, moveOut ?? draft),
+    water: usedOf('water', from, moveOut ?? draft),
+  }
+  const isLocked = invoices.some((one) => one.month > firstDay(month))
+  const isBillable = prices && to && !isLocked && (used.electricity ?? -1) >= 0 && (used.water ?? -1) >= 0
+  const usual = (kind: Kind) =>
+    before.flatMap(({ lines = [] }) => lines.find((line) => line.kind === kind)?.quantity ?? 0)
+  const high = (['electricity', 'water'] as const).flatMap((kind) => {
+    const value = used[kind]
+    return value === null ? [] : (highUsage(kind, value, usual(kind)) ?? [])
+  })
+  return {
+    to,
+    readingId: moveOut?.id,
+    view: {
+      leaseId: lease.id,
+      roomId: lease.roomId,
+      room: lease.room?.code ?? '',
+      name: lease.tenant?.name ?? '',
+      leftOn: lease.endedOn,
+      from: { electricity: from.electricity, water: from.water },
+      reading: draft && !moveOut ? draftView(draft) : null,
+      used,
+      high: invoice ? [] : high,
+      /** An earlier month that nobody made a bill for, and whose rent would be forgotten. */
+      unbilled: invoice ? null : firstGap(first, month, before),
+      /** The tenant left after the bill was made, so it charges too much rent and misses the last numbers. */
+      isOutdated: Boolean(
+        invoice && moveOut && moveOut.id !== invoice.readingId && moveOut.readOn <= lastDay(month),
+      ),
+      /** A later month has a bill, so this one cannot be made any more. */
+      isLocked,
+      bill: !invoice && isBillable ? calculateBill({ ...lease, month, prices, from, to }) : null,
+      invoice: invoice ? { id: invoice.id, total: invoice.total } : null,
+    },
+  }
+}
+
+/** From this day on, people read the meters for the month that is about to end. */
+const READING_DAY = 25
+
+/**
+ * Somebody who already lived there when the app took over has paid until their first reading here. A new tenant
+ * owes from the month they arrive.
+ */
+function firstMonth(startedOn: string, { readOn }: MeterReading): string {
+  const arrived = startedOn.slice(0, 7)
+  const read = readOn.slice(0, 7)
+  if (read <= arrived) return arrived
+  return Number(readOn.slice(8)) >= READING_DAY ? addMonths(read, 1) : read
+}
+
+function firstGap(first: string, month: string, before: Invoice[]): string | null {
+  for (let one = first; one < month; one = addMonths(one, 1))
+    if (!before.some((invoice) => invoice.month === firstDay(one))) return one
+  return null
+}
+
+/** The bill of the month before may already hold everything until the move-out. */
+const sinceLastBill = (moveOut: MeterReading, from: MeterReading): Numbers =>
+  moveOut.id === from.id ? { ...moveOut, electricityUsed: 0, waterUsed: 0 } : moveOut
+
+/** The numbers of a draft, once nothing is missing. */
+function complete(draft: ReadingDraft): Numbers | undefined {
+  const { electricity, water } = draft
+  const electricityUsed = draft.electricityReplaced ? draft.electricityUsed : null
+  const waterUsed = draft.waterReplaced ? draft.waterUsed : null
+  if (electricity === null || water === null) return undefined
+  if (draft.electricityReplaced && electricityUsed === null) return undefined
+  if (draft.waterReplaced && waterUsed === null) return undefined
+  return { electricity, water, electricityUsed, waterUsed }
+}
+
+/** Below zero when the new number is smaller than the old one. */
+function usedOf(kind: Kind, from: MeterReading, to?: MeterReading | ReadingDraft): number | null {
+  if (!to) return null
+  const replaced = 'revision' in to && to[`${kind}Replaced`]
+  if (replaced || to[`${kind}Used`] !== null) return to[`${kind}Used`]
+  const value = to[kind]
+  return value === null ? null : value - from[kind]
+}
+
+function missing(): never {
+  throw new NotFoundException({ code: 'not_found' })
+}
