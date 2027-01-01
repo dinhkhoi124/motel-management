@@ -1,0 +1,52 @@
+# Development. The ports differ from the usual ones, so other projects can run at the same time.
+name: motel-dev
+
+services:
+  db:
+    image: postgres:17-alpine
+    ports: ["127.0.0.1:5437:5432"]
+    volumes: [db_data:/var/lib/postgresql/data]
+    environment:
+      POSTGRES_USER: motel
+      POSTGRES_PASSWORD: motel
+      POSTGRES_DB: motel
+    healthcheck:
+      # Over TCP, because the temporary server of the first start only listens on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "motel"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  be:
+    build: { context: .., dockerfile: infra/Dockerfile, target: be }
+    ports: ["127.0.0.1:8370:8370"]
+    volumes: ["../be/src:/app/be/src"]
+    environment:
+      DATABASE_URL: postgresql://motel:motel@db:5432/motel
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      # File changes on a Windows drive are not announced to a container.
+      TSC_WATCHFILE: DynamicPriorityPolling
+    depends_on:
+      db: { condition: service_healthy }
+    command: ["sh", "-c", "npm run migration:run && npm run dev"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8370/api/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  fe:
+    build: { context: .., dockerfile: infra/Dockerfile, target: fe }
+    ports: ["127.0.0.1:5370:5370"]
+    volumes:
+      - ../fe/src:/app/fe/src
+      - ../fe/public:/app/fe/public
+      - ../fe/index.html:/app/fe/index.html
+    environment:
+      API_URL: http://be:8370
+      WATCH_POLLING: "1"
+    depends_on: [be]
+
+volumes:
+  db_data:
