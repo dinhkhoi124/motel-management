@@ -8,6 +8,7 @@ export function setup(app: NestExpressApplication, env: Env): void {
   app.useLogger(app.get(Logger))
   app.set('trust proxy', env.TRUSTED_PROXIES)
   app.use(helmet())
-  app.setGlobalPrefix('api')
+  // The page of a tenant has a short address, because people see it in the message.
+  app.setGlobalPrefix('api', { exclude: ['h/:token'] })
   app.enableShutdownHooks()
 }

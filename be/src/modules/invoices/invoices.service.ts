@@ -59,6 +59,20 @@ export class InvoicesService {
     }
   }
 
+  /** Nothing in it says who the tenant is, because anyone with the link can open it. */
+  async forTenant(token: string) {
+    const invoice = await this.repository.findByToken(token)
+    if (!invoice) return null
+    const { propertyId, code, voidedAt } = invoice
+    const isVoid = voidedAt !== null
+    const [view] = await this.summaries(propertyId, [invoice])
+    if (!view) throw new Error('A bill without a summary')
+    const older = isVoid ? [] : await this.older(invoice)
+    const { room, month, dueOn, total, paid, left } = view
+    const due = left + sumOf(older)
+    return { propertyId, code, isVoid, room, month, dueOn, total, paid, due, older, lines: linesOf(invoice) }
+  }
+
   /** Earlier bills of the same tenant that are not paid. They are collected together with this one. */
   async older({ propertyId, leaseId, month }: Invoice, tx?: EntityManager) {
     const unpaid = await this.repository.unpaid(propertyId, leaseId, tx)
@@ -267,6 +281,8 @@ export class InvoicesService {
     return invoice
   }
 }
+
+export type TenantBill = NonNullable<Awaited<ReturnType<InvoicesService['forTenant']>>>
 
 const summary = (invoice: Invoice, paid: number) => ({
   id: invoice.id,

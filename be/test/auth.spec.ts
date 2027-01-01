@@ -39,7 +39,7 @@ test('every route except sign-in and health needs a session', async () => {
       if (response.status !== 401) open.push(`${verb} ${path}`)
     }
   }
-  expect(open).toEqual(['post /api/auth/sign-in', 'get /api/health'])
+  expect(open).toEqual(['post /api/auth/sign-in', 'get /api/health', 'get /api/h/:token'])
 })
 
 test('a temporary password only opens the page to replace it', async () => {

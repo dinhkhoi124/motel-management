@@ -66,6 +66,14 @@ export class InvoicesRepository {
     return tx.find(Invoice, { where: { propertyId, code: In(codes) }, relations: { lease: true } })
   }
 
+  findByToken(token: string): Promise<Invoice | null> {
+    return this.db.getRepository(Invoice).findOne({
+      where: { token },
+      relations: { lines: true },
+      order: { lines: { position: 'ASC' } },
+    })
+  }
+
   findReplacement(propertyId: string, id: string): Promise<Invoice | null> {
     return this.db.getRepository(Invoice).findOneBy({ propertyId, replacesId: id })
   }

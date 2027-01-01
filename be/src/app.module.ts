@@ -61,6 +61,9 @@ import { SettingsController } from './modules/settings/settings.controller'
 import { SettingsRepository } from './modules/settings/settings.repository'
 import { SettingsRoute } from './modules/settings/settings.route'
 import { SettingsService } from './modules/settings/settings.service'
+import { TenantPageController } from './modules/tenant-page/tenant-page.controller'
+import { TenantPageRoute } from './modules/tenant-page/tenant-page.route'
+import { TenantPageService } from './modules/tenant-page/tenant-page.service'
 import { TenantsRepository } from './modules/tenants/tenants.repository'
 import { TenantsService } from './modules/tenants/tenants.service'
 import { UsersController } from './modules/users/users.controller'
@@ -87,6 +90,8 @@ export class AppModule {
             },
             // A failed query carries its values, such as a phone number. Only what helps to find it is kept.
             serializers: {
+              // Whoever knows the address of a bill can open it, so it stays out of the log.
+              req: (req) => ({ ...req, url: req.url?.replace(/^\/h\/.+/, '/h/[hidden]'), params: undefined }),
               err: ({ type, message, stack, code, constraint }) => ({
                 type,
                 message,
@@ -112,6 +117,7 @@ export class AppModule {
         PricesRoute,
         RoomsRoute,
         SettingsRoute,
+        TenantPageRoute,
         UsersRoute,
       ],
       providers: [
@@ -169,6 +175,8 @@ export class AppModule {
         SettingsController,
         SettingsRepository,
         SettingsService,
+        TenantPageController,
+        TenantPageService,
         TenantsRepository,
         TenantsService,
         UsersController,
