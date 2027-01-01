@@ -1,12 +1,13 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import type { EntityManager } from 'typeorm'
+import type { Lease } from '../../database/entities/lease.entity'
 import type { LeaseTerm } from '../../database/entities/lease-term.entity'
 import { isDuplicate } from '../../database/errors'
 import { dayAfter, today } from '../../dates'
 import { fieldProblem } from '../../http/field-problem'
 import { AuditService } from '../audit/audit.service'
 import type { CurrentUser } from '../auth/current-user'
-import { MetersService } from '../meters/meters.service'
+import { MetersService, type MoveOutNumbers } from '../meters/meters.service'
 import { RoomsService } from '../rooms/rooms.service'
 import { TenantsService, type TenantValues } from '../tenants/tenants.service'
 import { LeasesRepository, type LeaseWithTerms } from './leases.repository'
@@ -132,19 +133,39 @@ export class LeasesService {
     })
   }
 
-  async end(
+  /** Part of a move-out, which also makes the last bill. */
+  async endIn(
+    tx: EntityManager,
     by: CurrentUser,
-    id: string,
-    { endedOn, electricity, water }: { endedOn: string; electricity: number; water: number },
+    { id, roomId, startedOn }: LeaseWithTerms,
+    { endedOn, ...numbers }: { endedOn: string } & MoveOutNumbers,
   ): Promise<void> {
-    await this.withLease(by, id, async (tx, lease) => {
-      if (endedOn > today()) throw fieldProblem('endedOn', 'in_future')
-      if (endedOn < lease.startedOn) throw fieldProblem('endedOn', 'before_start')
-      const reading = { readOn: endedOn, electricity, water }
-      await this.meters.moveOut(tx, { propertyId: by.propertyId, roomId: lease.roomId, leaseId: id }, reading)
-      await this.repository.update(tx, by.propertyId, id, { endedOn })
-      await this.audit.record(tx, by, 'lease.end', id)
-    })
+    if (endedOn > today()) throw fieldProblem('endedOn', 'in_future')
+    if (endedOn < startedOn) throw fieldProblem('endedOn', 'before_start')
+    const stay = { propertyId: by.propertyId, roomId, leaseId: id }
+    await this.meters.moveOut(tx, stay, { readOn: endedOn, ...numbers })
+    await this.repository.update(tx, by.propertyId, id, { endedOn })
+    await this.audit.record(tx, by, 'lease.end', id)
+  }
+
+  async reopen(tx: EntityManager, by: CurrentUser, id: string): Promise<void> {
+    await this.repository.update(tx, by.propertyId, id, { endedOn: null })
+    await this.audit.record(tx, by, 'lease.reopen', id)
+  }
+
+  /** The lease, once nobody else can change its room. */
+  async lockRunning(tx: EntityManager, propertyId: string, id: string): Promise<LeaseWithTerms> {
+    const { roomId } = await this.findRunning(propertyId, id, tx)
+    await this.rooms.lock(tx, propertyId, roomId)
+    // Read again, because the other phone may have been first.
+    return this.findRunning(propertyId, id, tx)
+  }
+
+  async lockEnded(tx: EntityManager, propertyId: string, id: string): Promise<Lease> {
+    const lease = await this.repository.findEnded(tx, propertyId, id)
+    if (!lease) throw new NotFoundException({ code: 'not_found' })
+    await this.rooms.lock(tx, propertyId, lease.roomId)
+    return lease
   }
 
   /** Two phones that change the same room take turns. */
@@ -153,17 +174,13 @@ export class LeasesService {
     id: string,
     work: (tx: EntityManager, lease: LeaseWithTerms) => Promise<void>,
   ): Promise<void> {
-    const find = async (tx?: EntityManager) => {
-      const [lease] = await this.repository.running(by.propertyId, id, tx)
-      if (!lease) throw new NotFoundException({ code: 'not_found' })
-      return lease
-    }
-    const { roomId } = await find()
-    await this.repository.transaction(async (tx) => {
-      await this.rooms.lock(tx, by.propertyId, roomId)
-      // Read again, because the other phone may have been first.
-      await work(tx, await find(tx))
-    })
+    await this.repository.transaction(async (tx) => work(tx, await this.lockRunning(tx, by.propertyId, id)))
+  }
+
+  private async findRunning(propertyId: string, id: string, tx: EntityManager): Promise<LeaseWithTerms> {
+    const [lease] = await this.repository.running(propertyId, id, tx)
+    if (!lease) throw new NotFoundException({ code: 'not_found' })
+    return lease
   }
 
   private async checkDates(

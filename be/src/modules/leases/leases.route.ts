@@ -5,8 +5,6 @@ import { User } from '../auth/auth.decorators'
 import type { CurrentUser } from '../auth/current-user'
 import { LeasesController } from './leases.controller'
 import {
-  type EndBody,
-  endSchema,
   type LeaseBody,
   leaseSchema,
   type NewLeaseBody,
@@ -39,11 +37,5 @@ export class LeasesRoute {
   @HttpCode(204)
   renew(@User() user: CurrentUser, @Id() id: string, @ValidBody(renewalSchema) body: RenewalBody) {
     return this.controller.renew(user, id, body)
-  }
-
-  @Post(':id/end')
-  @HttpCode(204)
-  end(@User() user: CurrentUser, @Id() id: string, @ValidBody(endSchema) body: EndBody) {
-    return this.controller.end(user, id, body)
   }
 }

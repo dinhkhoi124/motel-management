@@ -39,6 +39,10 @@ export class LeasesRepository {
     return leases as LeaseWithTerms[]
   }
 
+  findEnded(tx: EntityManager, propertyId: string, id: string): Promise<Lease | null> {
+    return tx.findOneBy(Lease, { propertyId, id, endedOn: Not(IsNull()) })
+  }
+
   async lastEnd(tx: EntityManager, propertyId: string, roomId: string): Promise<string | null> {
     const last = await tx.findOne(Lease, {
       where: { propertyId, roomId, endedOn: Not(IsNull()) },

@@ -12,6 +12,12 @@ Template:
 - **Trade-off:** …
 ```
 
+## 2027-01-02: The deposit pays the last bills, and a preview is the real thing
+
+- **Decision:** moving out ends the lease, makes the missing bills and pays them from the deposit in one transaction. The preview runs the same code and rolls it back. A move-out can be undone as a whole until somebody else moves in.
+- **Reason:** two separate calculations would differ one day, and a wrong date must not need help from a developer.
+- **Trade-off:** the preview locks the room for a moment, and parts of a move-out cannot be undone alone.
+
 ## 2027-01-02: Random payment codes, and money is never guessed
 
 - **Decision:** each bill has a random code of fixed length with a check character, such as `NTK7M4QXR3`. Only a code records a transfer. Everything else waits for a person. Payments are never deleted, and what was paid too much becomes a line of the next bill.

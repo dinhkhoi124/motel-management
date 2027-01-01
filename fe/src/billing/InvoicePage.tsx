@@ -120,14 +120,14 @@ function History({ invoice }: { invoice: Invoice }) {
         {invoice.payments.map(({ id, amount, method, paidOn, isUndone }) => (
           <div key={id} className="flex items-center justify-between gap-4 py-2.5">
             <dt className={`flex-1 ${isUndone ? 'text-ink-soft line-through' : ''}`}>
-              {method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}
+              {{ cash: 'Tiền mặt', transfer: 'Chuyển khoản', deposit: 'Trừ tiền cọc' }[method]}
               <span className="block text-ink-soft text-small">{dateText(paidOn)}</span>
             </dt>
             <dd className="text-right">
               <span className={`font-semibold tabular-nums ${isUndone ? 'text-ink-soft line-through' : ''}`}>
                 {dong(amount)}
               </span>
-              {isUndone ? (
+              {method === 'deposit' && !isUndone ? null : isUndone ? (
                 <span className="block text-ink-soft text-small">Đã hoàn tác</span>
               ) : (
                 <Button

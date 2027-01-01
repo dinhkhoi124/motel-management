@@ -9,6 +9,7 @@ import {
   m2,
   m3,
   makeBill,
+  moveOut,
   numbers,
   row as rowFor,
   setPrices,
@@ -37,7 +38,7 @@ const bill = (month: string, leaseId: string, electricity: number, water: number
   makeBill(agent, month, leaseId, electricity, water)
 const invoice = (id: string) => invoiceFor(agent, id)
 const end = (leaseId: string, endedOn: string, electricity: number, water: number) =>
-  agent.post(`/api/leases/${leaseId}/end`).send({ endedOn, electricity, water })
+  moveOut(agent, leaseId, { endedOn, electricity, water })
 
 test('from the meters to the bill, and on to the next month', async () => {
   const { leaseId, code } = await letRoom(m2)
@@ -127,12 +128,15 @@ test('a lower number makes no bill, and a replaced meter asks what was used', as
 
 test('each tenant of a month gets a bill, with the numbers from when they moved', async () => {
   const { leaseId, roomId } = await letRoom(m1)
-  await end(leaseId, `${m1}-10`, 1030, 52).expect(204)
+  const { bills } = await end(leaseId, `${m1}-10`, 1030, 52)
   const before = await row(m1, leaseId)
   expect(before).toMatchObject({ leftOn: `${m1}-10`, used: { electricity: 30, water: 2 } })
-  expect(before.bill.lines[0]).toMatchObject({ kind: 'rent', quantity: 10 })
+  expect(before.invoice.total).toBe(bills[0].total)
+  expect(bills[0].lines[0]).toMatchObject({ kind: 'rent', quantity: 10 })
+  expect((await save(m1, leaseId, numbers(1, 1)).expect(409)).body.code).toBe('already_billed')
+  await agent.post(`/api/invoices/${before.invoice.id}/void`).expect(204)
   expect((await save(m1, leaseId, numbers(1, 1)).expect(409)).body.code).toBe('moved_out')
-  await create(m1, { leaseId, total: before.bill.total }).expect(201)
+  await create(m1, { leaseId, total: before.invoice.total }).expect(201)
 
   const lease = { roomId, name: 'Trần Thị Mẫu', phone: '0900000222', address: 'chị', occupants: 1 }
   const dates = { startedOn: `${m1}-20`, readOn: `${m1}-20`, endsOn: '2030-01-01' }
@@ -141,28 +145,6 @@ test('each tenant of a month gets a bill, with the numbers from when they moved'
   expect((await row(m1, newId)).from).toEqual({ electricity: 1031, water: 52 })
   const id = await bill(m1, newId, 1040, 53)
   expect((await invoice(id)).lines[0]).toMatchObject({ quantity: Number(lastDay(m1).slice(8)) - 19 })
-})
-
-test('somebody who leaves after their bill was made gets it corrected', async () => {
-  const { leaseId } = await letRoom(m1)
-  const id = await bill(m1, leaseId, 1050, 55)
-  await end(leaseId, lastDay(m1), 1060, 56).expect(204)
-  expect((await row(m1, leaseId)).isOutdated).toBe(true)
-  await agent.post(`/api/invoices/${id}/void`).expect(204)
-  expect(await row(m1, leaseId)).toMatchObject({ isOutdated: false, used: { electricity: 60, water: 6 } })
-})
-
-test('what was used until the move-out is billed once', async () => {
-  const { leaseId } = await letRoom(m2)
-  await end(leaseId, `${m1}-03`, 1050, 55).expect(204)
-  for (const [month, used] of [
-    [m2, 50],
-    [m1, 0],
-  ] as const) {
-    const view = await row(month, leaseId)
-    expect(view.used.electricity).toBe(used)
-    await create(month, { leaseId, total: view.bill.total }).expect(201)
-  }
 })
 
 test('a discount makes a new bill and keeps the old one', async () => {

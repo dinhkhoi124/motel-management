@@ -30,9 +30,6 @@ test('first the meters, then the bills, then nothing', () => {
   expect(titles([row({}), row({ bill })])).toEqual(['Chốt số tháng 1/2027', ...LATER])
   expect(titles([row({ bill })])).toEqual(['Tạo hóa đơn tháng 1/2027', ...LATER])
   expect(titles([row({ invoice: { id: 'x', total: 1 } })])).toEqual(LATER)
-  expect(titles([row({ invoice: { id: 'x', total: 1 }, isOutdated: true })])[0]).toBe(
-    'Tính lại tiền phòng 101',
-  )
   expect(titles([row({})], false)[0]).toBe('Nhập giá điện, nước, phí')
 })
 

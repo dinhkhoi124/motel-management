@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { today } from '../src/format'
 import { openSignedIn } from './support'
 
 test('lets a room, corrects and renews the lease, then the tenant leaves', async ({ page }) => {
@@ -38,15 +39,23 @@ test('lets a room, corrects and renews the lease, then the tenant leaves', async
   await expect(dialog).toBeHidden()
   await expect(page.getByText('2.700.000đ')).toBeVisible()
 
+  // The price of this month decides the last bill.
+  const prices = { electricity: 3500, water: 15_000, trash: 30_000, internet: 50_000 }
+  await page.request.put('/api/prices', { data: { month: today().slice(0, 7), ...prices } })
+  await page.getByRole('link', { name: 'Trả phòng' }).click()
+  await page.getByLabel('Số điện cuối').fill('1000')
+  await page.getByLabel('Số nước cuối').fill('90')
+  await page.getByRole('button', { name: 'Tính tiền cọc' }).click()
+  await expect(page.getByText('Nhỏ hơn số lần trước')).toBeVisible()
+  await page.getByLabel('Số điện cuối').fill('1300')
+  await page.getByLabel('Trừ hư hỏng').fill('50000')
+  await page.getByRole('button', { name: 'Tính tiền cọc' }).click()
+  await expect(page.getByText('Hư hỏng', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Trả phòng' }).click()
-  await dialog.getByLabel('Số điện cuối').fill('1000')
-  await dialog.getByLabel('Số nước cuối').fill('90')
-  await dialog.getByRole('button', { name: 'Trả phòng' }).click()
-  await expect(dialog.getByText('Nhỏ hơn số lần trước')).toBeVisible()
-  await dialog.getByLabel('Số điện cuối').fill('1300')
-  await dialog.getByRole('button', { name: 'Trả phòng' }).click()
   await expect(page.getByText('Trống từ')).toBeVisible()
-  await expect(page.getByText('Trần Thị Mẫu')).toBeHidden()
+  await expect(page.getByText('Người thuê trước')).toBeVisible()
+  await page.getByRole('button', { name: 'hoàn tác trả phòng' }).click()
+  await expect(page.getByRole('link', { name: 'Trả phòng' })).toBeVisible()
 })
 
 test('filters the rooms', async ({ page }) => {

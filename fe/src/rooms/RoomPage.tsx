@@ -1,19 +1,23 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { ApiError, api } from '../api'
 import { InvoiceTag } from '../billing/InvoiceTag'
 import { roomInvoicesQuery } from '../billing/invoices'
 import { dateText, dong, monthText, spacedNumber, spacedPhone } from '../format'
+import { explain } from '../texts'
 import { Button, ButtonLink } from '../ui/Button'
 import { Card, Fact, Facts } from '../ui/Facts'
 import { List } from '../ui/List'
+import { Notice } from '../ui/Notice'
 import { LoadFailed, Loading, Page } from '../ui/Page'
 import { Tag } from '../ui/Tag'
-import { EndDialog, RenewDialog } from './LeaseDialogs'
+import { lastMoveOutQuery } from './move-outs'
+import { RenewDialog } from './RenewDialog'
 import { RoomDialog } from './RoomDialog'
-import { endsSoon, type Lease, leasesQuery, type Room, roomQuery } from './rooms'
+import { endsSoon, type Lease, leasesQuery, type Room, reloadRooms, roomQuery } from './rooms'
 
-type Open = 'room' | 'renew' | 'end'
+type Open = 'room' | 'renew'
 
 export function RoomPage() {
   const { id = '' } = useParams()
@@ -47,6 +51,7 @@ export function RoomPage() {
             <ButtonLink look="primary" to="cho-thue">
               Cho thuê
             </ButtonLink>
+            <MoveOutCard roomId={id} />
           </>
         )}
         <InvoicesCard roomId={id} />
@@ -54,7 +59,6 @@ export function RoomPage() {
       </div>
       {open === 'room' && <RoomDialog room={room} onClose={close} />}
       {open === 'renew' && lease && <RenewDialog room={room} lease={lease} onClose={close} />}
-      {open === 'end' && lease && <EndDialog room={room} lease={lease} onClose={close} />}
     </Page>
   )
 }
@@ -83,11 +87,40 @@ function LeaseCard({ lease, onOpen }: { lease: Lease; onOpen: (dialog: Open) => 
       </Facts>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <Button onClick={() => onOpen('renew')}>Gia hạn</Button>
-        <Button onClick={() => onOpen('end')}>Trả phòng</Button>
+        <ButtonLink to="tra-phong">Trả phòng</ButtonLink>
         <ButtonLink to="hop-dong" className="col-span-2">
           Sửa hợp đồng
         </ButtonLink>
       </div>
+    </Card>
+  )
+}
+
+/** The tenant who left last, for as long as the room is empty. */
+function MoveOutCard({ roomId }: { roomId: string }) {
+  const queries = useQueryClient()
+  const { data } = useQuery(lastMoveOutQuery(roomId))
+  const undo = useMutation({
+    mutationFn: (leaseId: string) => api('POST', `/move-outs/${leaseId}/undo`),
+    onSuccess: () =>
+      Promise.all([reloadRooms(queries), queries.invalidateQueries({ queryKey: ['invoices'] })]),
+  })
+  const last = data?.moveOut
+  if (!last) return null
+  return (
+    <Card title="Người thuê trước">
+      {undo.error instanceof ApiError && <Notice look="warning">{explain(undo.error)}</Notice>}
+      <Facts>
+        <Fact label="Tên">{last.name}</Fact>
+        <Fact label="Ngày dọn đi">{dateText(last.endedOn)}</Fact>
+        <Fact label="Tiền cọc">{dong(last.deposit)}</Fact>
+        <Fact label={last.balance < 0 ? 'Thiếu lúc trả phòng' : 'Đã hoàn lại'}>
+          {dong(Math.abs(last.balance))}
+        </Fact>
+      </Facts>
+      <Button className="mt-4 w-full" busy={undo.isPending} onClick={() => undo.mutate(last.leaseId)}>
+        Ghi nhầm, hoàn tác trả phòng
+      </Button>
     </Card>
   )
 }

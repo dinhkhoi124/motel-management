@@ -45,6 +45,10 @@ import { LeasesRoute } from './modules/leases/leases.route'
 import { LeasesService } from './modules/leases/leases.service'
 import { MetersRepository } from './modules/meters/meters.repository'
 import { MetersService } from './modules/meters/meters.service'
+import { MoveOutsController } from './modules/move-outs/move-outs.controller'
+import { MoveOutsRepository } from './modules/move-outs/move-outs.repository'
+import { MoveOutsRoute } from './modules/move-outs/move-outs.route'
+import { MoveOutsService } from './modules/move-outs/move-outs.service'
 import { PaymentsRepository } from './modules/payments/payments.repository'
 import { PaymentsService } from './modules/payments/payments.service'
 import { PricesController } from './modules/prices/prices.controller'
@@ -114,6 +118,7 @@ export class AppModule {
         ImportsRoute,
         InvoicesRoute,
         LeasesRoute,
+        MoveOutsRoute,
         PricesRoute,
         RoomsRoute,
         SettingsRoute,
@@ -162,6 +167,9 @@ export class AppModule {
         LeasesService,
         MetersRepository,
         MetersService,
+        MoveOutsController,
+        MoveOutsRepository,
+        MoveOutsService,
         PaymentsRepository,
         PaymentsService,
         PricesController,

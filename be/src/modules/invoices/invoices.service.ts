@@ -145,11 +145,12 @@ export class InvoicesService {
     invoice: { leaseId: string; roomCode: string; readingId: string },
     month: string,
     { lines, total }: Bill,
-  ): Promise<void> {
+  ): Promise<string> {
     const dueOn = `${addMonths(month, 1)}-${DUE_DAY}`
     const values = { ...invoice, propertyId: by.propertyId, month: `${month}-01`, dueOn, total, ...keys() }
     const id = await this.repository.insert(tx, values, lines)
     await this.audit.record(tx, by, 'invoice.create', id)
+    return id
   }
 
   /** Adds a line to the bill. The old bill stays as it was sent, and a new one takes its place. */
@@ -171,16 +172,42 @@ export class InvoicesService {
 
   /** Takes the bill back, so that its meter numbers can be corrected. */
   async void(by: CurrentUser, id: string): Promise<void> {
-    await this.withInvoice(by, id, async (tx, invoice) => {
-      await this.refusePaid(tx, invoice)
-      const all = await this.repository.ofLeases(by.propertyId, [invoice.leaseId], tx)
-      // The next bill counts on from the numbers of this one.
-      if (all.some(({ month }) => month > invoice.month))
-        throw new ConflictException({ code: 'later_billed' })
-      await this.repository.markVoid(tx, id)
-      if (invoice.readingId) await this.meters.reopen(tx, by, invoice.readingId, invoice.month.slice(0, 7))
-      await this.audit.record(tx, by, 'invoice.void', id)
-    })
+    await this.withInvoice(by, id, (tx, invoice) => this.voidIn(tx, by, invoice))
+  }
+
+  async voidIn(tx: EntityManager, by: CurrentUser, invoice: Invoice): Promise<void> {
+    await this.refusePaid(tx, invoice)
+    const all = await this.repository.ofLeases(by.propertyId, [invoice.leaseId], tx)
+    // The next bill counts on from the numbers of this one.
+    if (all.some(({ month }) => month > invoice.month)) throw new ConflictException({ code: 'later_billed' })
+    await this.repository.markVoid(tx, invoice.id)
+    if (invoice.readingId) await this.meters.reopen(tx, by, invoice.readingId, invoice.month.slice(0, 7))
+    await this.audit.record(tx, by, 'invoice.void', invoice.id)
+  }
+
+  /** Returns what was owed before, the oldest first, and what the tenant had paid too much. */
+  async payFromDeposit(tx: EntityManager, by: CurrentUser, leaseId: string, deposit: number) {
+    const { propertyId, userId } = by
+    const unpaid = await this.summaries(propertyId, await this.repository.unpaid(propertyId, leaseId, tx), tx)
+    let rest = deposit
+    for (const { id, left } of unpaid) {
+      const amount = Math.min(rest, left)
+      if (amount === 0) break
+      const payment = { propertyId, invoiceId: id, amount, method: 'deposit' as const }
+      await this.payments.add(tx, { ...payment, paidOn: today(), createdBy: userId })
+      rest -= amount
+    }
+    const bills = await this.repository.ofLeases(propertyId, [leaseId], tx)
+    return { unpaid, credit: (await this.credits(propertyId, bills, tx)).get(leaseId) ?? 0 }
+  }
+
+  /** Takes back what a move-out did. `readingId` marks the bills that it made. */
+  async undoMoveOut(tx: EntityManager, by: CurrentUser, leaseId: string, readingId: string): Promise<void> {
+    const bills = await this.repository.ofLeases(by.propertyId, [leaseId], tx)
+    const ids = bills.map(({ id }) => id)
+    await this.payments.undoDeposit(tx, by.propertyId, ids, by.userId)
+    for (const bill of bills.filter((one) => one.readingId === readingId).reverse())
+      await this.voidIn(tx, by, bill)
   }
 
   async markSent(by: CurrentUser, id: string): Promise<void> {
@@ -254,6 +281,7 @@ export class InvoicesService {
     await this.withInvoice(by, id, async (tx, invoice) => {
       const payment = await this.payments.undo(tx, by.propertyId, paymentId, by.userId)
       if (payment.invoiceId !== id) throw new NotFoundException({ code: 'not_found' })
+      if (payment.method === 'deposit') throw new ConflictException({ code: 'deposit_payment' })
       // The next bill has already used what was paid too much.
       if ((await this.creditOf(tx, invoice)) < 0) throw new ConflictException({ code: 'credit_used' })
       await this.audit.record(tx, by, 'payment.undo', id)

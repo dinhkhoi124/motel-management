@@ -35,7 +35,7 @@ export interface Invoice extends InvoiceSummary {
 export interface Payment {
   id: string
   amount: number
-  method: 'cash' | 'transfer'
+  method: 'cash' | 'transfer' | 'deposit'
   paidOn: string
   isUndone: boolean
 }
