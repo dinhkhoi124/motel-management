@@ -32,7 +32,7 @@ If a secret is pushed by mistake, revoke it and create a new one immediately. Re
 5. The owner reads the whole diff. Changes to money, sign-in, permissions or data deletion wait until the next day for a second read before merging.
 6. Squash and merge when CI is green. When CI is red, fix the cause and never turn off the check.
 
-AI tools push or open a pull request only when the owner asks, and never merge.
+AI tools push, open or merge a pull request only with the permission of the owner. Before merging, they review the whole diff, wait for green CI and write down anything the owner should know.
 
 ### Branch names
 
@@ -68,6 +68,7 @@ State anything that could not be tested in the pull request.
 - In NestJS, the route file holds the class with `@Controller()` and the HTTP decorators. The controller is a plain `@Injectable()` class that the route calls.
 - `be/src/app.module.ts` is the only place that registers routes, controllers, services and repositories. Do not create a `<feature>.module.ts` file.
 - A feature calls only the services of other features, never their repositories.
+- The linter rejects imports that skip a layer.
 - Business logic lives in services, so that a future chatbot can reuse it.
 - Only `be/src/modules/ai/openai.client.ts` knows who the AI provider is.
 - The browser calls only the API, never OpenAI or the bank directly.

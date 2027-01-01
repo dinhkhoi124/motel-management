@@ -9,6 +9,7 @@ import { AiService } from './modules/ai/ai.service'
 import { OpenAiClient } from './modules/ai/openai.client'
 import { HealthController } from './modules/health/health.controller'
 import { HealthRepository } from './modules/health/health.repository'
+import { HealthRoute } from './modules/health/health.route'
 import { HealthService } from './modules/health/health.service'
 
 @Module({})
@@ -27,7 +28,8 @@ export class AppModule {
           },
         }),
       ],
-      controllers: [HealthController],
+      // Nest calls the classes with HTTP decorators controllers. Here they are the routes.
+      controllers: [HealthRoute],
       providers: [
         { provide: ENV, useValue: env },
         {
@@ -39,6 +41,7 @@ export class AppModule {
         },
         AiRepository,
         AiService,
+        HealthController,
         HealthRepository,
         HealthService,
       ],

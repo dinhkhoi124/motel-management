@@ -1,15 +1,32 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "files": { "includes": ["src/**", "test/**", "*.json", "!package-lock.json"] },
-  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
-  "javascript": {
-    "formatter": { "quoteStyle": "single", "semicolons": "asNeeded" },
-    "parser": { "unsafeParameterDecoratorsEnabled": true }
+  "files": {
+    "includes": ["src/**", "test/**", "*.json", "!package-lock.json"]
   },
-  "linter": { "rules": { "style": { "useImportType": "off" } } },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 110
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "asNeeded"
+    },
+    "parser": {
+      "unsafeParameterDecoratorsEnabled": true
+    }
+  },
+  "linter": {
+    "rules": {
+      "style": {
+        "useImportType": "off"
+      }
+    }
+  },
   "overrides": [
     {
-      "includes": ["src/modules/**/*.controller.ts", "src/modules/**/*.guard.ts"],
+      "includes": ["src/modules/**/*.route.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -18,8 +35,60 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["typeorm", "@nestjs/typeorm", "**/*.repository"],
-                    "message": "Controllers and guards reach data through a service."
+                    "group": ["typeorm", "@nestjs/typeorm", "**/*.repository", "**/*.service"],
+                    "message": "A route calls only its controller."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/**/*.controller.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "typeorm",
+                      "@nestjs/typeorm",
+                      "**/*.repository",
+                      "**/*.route",
+                      "../**/*.service"
+                    ],
+                    "message": "A controller calls only the service of its own feature."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/**/*.guard.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "typeorm",
+                      "@nestjs/typeorm",
+                      "**/*.repository",
+                      "**/*.controller",
+                      "**/*.route"
+                    ],
+                    "message": "A guard reaches data through a service."
                   }
                 ]
               }
@@ -38,8 +107,28 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@nestjs/typeorm", "../**/*.repository"],
-                    "message": "A service uses the repository of its own module, or the service of another module."
+                    "group": ["@nestjs/typeorm", "../**/*.repository", "**/*.controller", "**/*.route"],
+                    "message": "A service uses the repository of its own feature, or the service of another feature."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/**/*.repository.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/*.service", "**/*.controller", "**/*.route"],
+                    "message": "A repository holds database queries only."
                   }
                 ]
               }

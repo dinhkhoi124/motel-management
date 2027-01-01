@@ -18,13 +18,13 @@
 | Milestone | Scope | Done when |
 | --- | --- | --- |
 | M0 | Server, domain, HTTPS, error tracking, one test transfer received | A real transfer shows in the web app, and a backup has been restored |
-| M1 | Sign-in, permissions, rooms, tenants, leases, prices | All rooms are entered, and other accounts cannot read them |
+| M1 | Sign-in, permissions, rooms, tenants, leases, prices, import of existing files | All rooms are entered, and other accounts cannot read them |
 | M2 | Meter readings, charge calculation, invoices | One month matches the paper records exactly |
 | M3 | Sending invoices, automatic payment matching, cash | A bank notification sent three times records one payment |
 | M4 | Deposits, move-out, income and expenses, temporary residence registration, overview | The figures match an independent calculation |
 | M5 | AI payment reminders, room listings, monthly summary | A text with an unknown amount is blocked |
 
-M0 is waiting for a server and a domain. M1 is waiting for design approval.
+M0 is waiting for a server and a domain. M1 is in progress.
 
 ## Later, and why
 
