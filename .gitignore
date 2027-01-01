@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+.env
+!.env.example
+infra/server/backups/
+infra/server/.release
+
+# Kept on this machine: the repository is public.
+/.claude/
+/design/
+/docs/DESIGN.md
+/docs/ke-hoach-trien-khai.md

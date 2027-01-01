@@ -1,0 +1,8 @@
+.git
+.claude
+design
+docs
+**/node_modules
+**/dist
+**/.env
+infra/server/backups

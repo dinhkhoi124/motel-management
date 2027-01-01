@@ -1,0 +1,52 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["src/**", "test/**", "*.json", "!package-lock.json"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
+  "javascript": {
+    "formatter": { "quoteStyle": "single", "semicolons": "asNeeded" },
+    "parser": { "unsafeParameterDecoratorsEnabled": true }
+  },
+  "linter": { "rules": { "style": { "useImportType": "off" } } },
+  "overrides": [
+    {
+      "includes": ["src/modules/**/*.controller.ts", "src/modules/**/*.guard.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["typeorm", "@nestjs/typeorm", "**/*.repository"],
+                    "message": "Controllers and guards reach data through a service."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/modules/**/*.service.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@nestjs/typeorm", "../**/*.repository"],
+                    "message": "A service uses the repository of its own module, or the service of another module."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

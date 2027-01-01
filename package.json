@@ -1,0 +1,12 @@
+{
+  "name": "motel-management",
+  "private": true,
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "setup": "npm ci --prefix be && npm ci --prefix fe",
+    "dev": "docker compose -f infra/compose.yaml up --build",
+    "stop": "docker compose -f infra/compose.yaml down",
+    "db": "docker compose -f infra/compose.yaml up -d --wait db",
+    "check": "npm run check --prefix be && npm run check --prefix fe"
+  }
+}
