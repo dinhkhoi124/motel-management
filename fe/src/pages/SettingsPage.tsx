@@ -27,6 +27,7 @@ export function SettingsPage({ me }: { me: Me }) {
         <LinkRow to="/cai-dat/gia" title="Giá điện, nước, phí" />
         <LinkRow to="/cai-dat/tai-khoan" title="Tài khoản nhận tiền" />
         <LinkRow to="/cai-dat/tin-nhan" title="Tin gửi hóa đơn" />
+        <LinkRow to="/cai-dat/tam-tru" title="Danh sách tạm trú" />
         {me.role === 'support' && <LinkRow to="/cai-dat/nguoi-dung" title="Người dùng" />}
         <LinkRow to="/he-thong" title="Kiểm tra hệ thống" />
       </List>

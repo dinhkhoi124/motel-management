@@ -16,6 +16,7 @@
 | Move-out | The last bill by days, paid from the deposit together with older debts. A preview comes first, and the whole can be undone |
 | Income and expenses | Expenses by month and kind, the price of electricity next to that of the company, money received in a year next to the tax limit |
 | Overview | The start page: received, profit, occupied rooms and four charts by month, quarter, year or chosen days |
+| Temporary residence | A list of tenants, and an Excel file with the full ID numbers for the police after typing the password again. Each download is recorded |
 | AI | `AiService.write` is the single entry point. It calls OpenAI and uses a template when there is no key, the call fails, or the AI writes a wrong number |
 | Docker | `npm run dev` runs the database, the API and the web app |
 | Server | Release script that returns to the previous version on failure, encrypted backups, restore |
@@ -32,7 +33,7 @@
 | M4 | Deposits, move-out, income and expenses, temporary residence registration, overview | The figures match an independent calculation |
 | M5 | AI payment reminders, room listings, monthly summary | A text with an unknown amount is blocked |
 
-M0 is waiting for a server and a domain. The code of M1 to M3 is complete. M3 still needs a real transfer, a real SePay account and a real iPhone. M2 still has to be compared with a month of the paper records. No real data is entered before M0 is done.
+M0 is waiting for a server and a domain. The code of M1 to M4 is complete. M3 still needs a real transfer, a real SePay account and a real iPhone. M2 still has to be compared with a month of the paper records, and M4 with one old move-out. No real data is entered before M0 is done.
 
 ## Later, and why
 

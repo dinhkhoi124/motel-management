@@ -12,6 +12,12 @@ Template:
 - **Trade-off:** …
 ```
 
+## 2027-01-02: The file with full ID numbers asks for the password
+
+- **Decision:** any account of the house can download the list of tenants for the police, but types its password again. The number of tries is limited, each download is recorded, and the browser builds the file.
+- **Reason:** registering tenants is a duty of the family, and a phone that lies around signed in must not give away all ID numbers.
+- **Trade-off:** the file itself is not protected once it is on a device. The page asks to delete it.
+
 ## 2027-01-02: One function adds up all figures
 
 - **Decision:** the `overview` module reads the tables of other features itself, and `summarize` is the only function that adds up income. A month counts by the month of the bill or expense, and chosen days count by the day the money moved.

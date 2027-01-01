@@ -13,7 +13,7 @@ export function encryptIdNumber(text: string, tenantId: string, key: Buffer): Bu
   return Buffer.concat([Buffer.from([VERSION]), nonce, cipher.getAuthTag(), encrypted])
 }
 
-/** No page shows the full number yet. This proves that what is stored can be read back with the key. */
+/** Only the file for the police needs the full number. */
 export function decryptIdNumber(stored: Buffer, tenantId: string, key: Buffer): string {
   if (stored[0] !== VERSION) throw new Error('Unknown version of a stored ID number')
   const nonce = stored.subarray(1, 1 + NONCE)

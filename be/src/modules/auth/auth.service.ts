@@ -6,6 +6,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common'
+import { fieldProblem } from '../../http/field-problem'
 import { SessionsService } from '../sessions/sessions.service'
 import { UsersService } from '../users/users.service'
 import { AuthRepository } from './auth.repository'
@@ -58,6 +59,15 @@ export class AuthService {
     if (await this.users.isPassword(user.userId, password))
       throw new BadRequestException({ code: 'password_unchanged' })
     await this.users.choosePassword(user, password)
+  }
+
+  /** Asks again before something sensitive, because a phone may lie around signed in. */
+  async confirmPassword(user: CurrentUser, password: string): Promise<void> {
+    const key = sha256(`confirm ${user.userId}`)
+    await this.attempt(key, ATTEMPTS_PER_PHONE)
+    if (!(await this.users.isPassword(user.userId, password)))
+      throw fieldProblem('password', 'wrong_password')
+    await this.repository.clearAttempts(key)
   }
 
   private async attempt(key: string, limit: number): Promise<number> {

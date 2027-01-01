@@ -6,9 +6,10 @@ import { isDuplicate } from '../../database/errors'
 import { dayAfter, today } from '../../dates'
 import { fieldProblem } from '../../http/field-problem'
 import { AuditService } from '../audit/audit.service'
+import { AuthService } from '../auth/auth.service'
 import type { CurrentUser } from '../auth/current-user'
 import { MetersService, type MoveOutNumbers } from '../meters/meters.service'
-import { RoomsService } from '../rooms/rooms.service'
+import { byCode, RoomsService } from '../rooms/rooms.service'
 import { TenantsService, type TenantValues } from '../tenants/tenants.service'
 import { LeasesRepository, type LeaseWithTerms } from './leases.repository'
 
@@ -36,6 +37,7 @@ export class LeasesService {
     private readonly tenants: TenantsService,
     private readonly meters: MetersService,
     private readonly audit: AuditService,
+    private readonly auth: AuthService,
   ) {}
 
   /** Every running lease of the property. */
@@ -59,6 +61,33 @@ export class LeasesService {
         // A renewal that has not begun yet may have another rent.
         nextRent: last.rent === now.rent ? null : { from: last.startsOn, rent: last.rent },
       }
+    })
+  }
+
+  /** Everybody who rents now with the full ID number, to register them with the police. */
+  async residence(by: CurrentUser, password: string) {
+    await this.auth.confirmPassword(by, password)
+    const { propertyId } = by
+    return this.repository.transaction(async (tx) => {
+      const leases = await this.repository.running(propertyId, undefined, tx)
+      const idNumbers = await this.tenants.idNumbers(
+        tx,
+        propertyId,
+        leases.map(({ tenantId }) => tenantId),
+      )
+      const codes = new Map((await this.rooms.list(propertyId)).map(({ id, code }) => [id, code]))
+      await this.audit.record(tx, by, 'residence.export', null)
+      return leases
+        .map((lease) => ({
+          code: codes.get(lease.roomId) ?? '',
+          name: lease.tenant?.name,
+          idNumber: idNumbers.get(lease.tenantId) ?? null,
+          phone: lease.tenant?.phone,
+          occupants: lease.occupants,
+          startedOn: lease.startedOn,
+          endsOn: ends(lease).last.endsOn,
+        }))
+        .sort(byCode)
     })
   }
 

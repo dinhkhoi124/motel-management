@@ -4,7 +4,7 @@ import type { EntityManager } from 'typeorm'
 import { ENV, type Env } from '../../config/env'
 import type { ADDRESSES } from '../../database/entities/tenant.entity'
 import { fieldProblem } from '../../http/field-problem'
-import { encryptIdNumber } from './id-number'
+import { decryptIdNumber, encryptIdNumber } from './id-number'
 import { TenantsRepository } from './tenants.repository'
 
 export interface TenantValues {
@@ -32,6 +32,17 @@ export class TenantsService {
       ...this.idNumber(id, values),
     })
     return id
+  }
+
+  /** The full ID numbers, for the file to the police. The caller records who asked. */
+  async idNumbers(tx: EntityManager, propertyId: string, ids: string[]): Promise<Map<string, string>> {
+    const tenants = await this.repository.withIdNumber(tx, propertyId, ids)
+    return new Map(
+      tenants.map(({ id, idNumberEncrypted }) => [
+        id,
+        decryptIdNumber(idNumberEncrypted, id, this.env.ID_NUMBER_KEY),
+      ]),
+    )
   }
 
   /** Withdrawing the consent deletes the ID number. */

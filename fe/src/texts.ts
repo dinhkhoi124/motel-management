@@ -2,6 +2,7 @@ import type { ApiError } from './api'
 
 const FIELD_TEXTS: Record<string, string> = {
   required: 'Chưa nhập ô này',
+  wrong_password: 'Mật khẩu không đúng',
   phone: 'Số điện thoại gồm 10 số, bắt đầu bằng 0',
   too_short: 'Mật khẩu cần ít nhất 8 ký tự',
   above_left: 'Nhiều hơn số còn thiếu',
@@ -34,6 +35,7 @@ export const explainField = (code: string, missing?: string) =>
 
 const PROBLEMS: Record<string, string> = {
   bills_changed: 'Có phòng vừa đổi số hoặc đổi giá. Xem lại rồi tạo.',
+  locked: 'Nhập sai nhiều lần. Chờ 15 phút rồi thử lại.',
   deposit_payment: 'Khoản này trừ từ tiền cọc. Vào trang phòng để hoàn tác trả phòng.',
   no_prices: 'Chưa có giá điện nước cho tháng này. Vào Cài đặt để nhập giá trước.',
   settlement_changed: 'Có khoản vừa đổi. Tính lại rồi xem số mới.',
