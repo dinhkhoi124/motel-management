@@ -9,6 +9,8 @@ import { AI_CLIENT } from './modules/ai/ai.client'
 import { AiRepository } from './modules/ai/ai.repository'
 import { AiService } from './modules/ai/ai.service'
 import { OpenAiClient } from './modules/ai/openai.client'
+import { AuditRepository } from './modules/audit/audit.repository'
+import { AuditService } from './modules/audit/audit.service'
 import { AuthController } from './modules/auth/auth.controller'
 import { AuthGuard } from './modules/auth/auth.guard'
 import { AuthRepository } from './modules/auth/auth.repository'
@@ -18,7 +20,11 @@ import { HealthController } from './modules/health/health.controller'
 import { HealthRepository } from './modules/health/health.repository'
 import { HealthRoute } from './modules/health/health.route'
 import { HealthService } from './modules/health/health.service'
+import { SessionsRepository } from './modules/sessions/sessions.repository'
+import { SessionsService } from './modules/sessions/sessions.service'
+import { UsersController } from './modules/users/users.controller'
 import { UsersRepository } from './modules/users/users.repository'
+import { UsersRoute } from './modules/users/users.route'
 import { UsersService } from './modules/users/users.service'
 
 @Module({})
@@ -44,7 +50,7 @@ export class AppModule {
         }),
       ],
       // Nest calls the classes with HTTP decorators controllers. Here they are the routes.
-      controllers: [AuthRoute, HealthRoute],
+      controllers: [AuthRoute, HealthRoute, UsersRoute],
       providers: [
         { provide: ENV, useValue: env },
         {
@@ -57,12 +63,17 @@ export class AppModule {
         AiRepository,
         AiService,
         { provide: APP_GUARD, useClass: AuthGuard },
+        AuditRepository,
+        AuditService,
         AuthController,
         AuthRepository,
         AuthService,
         HealthController,
         HealthRepository,
         HealthService,
+        SessionsRepository,
+        SessionsService,
+        UsersController,
         UsersRepository,
         UsersService,
       ],

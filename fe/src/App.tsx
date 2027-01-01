@@ -4,10 +4,11 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ApiError } from './api'
 import { SettingsPage } from './pages/SettingsPage'
 import { StatusPage } from './pages/StatusPage'
+import { UsersPage } from './pages/UsersPage'
 import { Shell } from './Shell'
 import { FirstPassword, SignIn } from './session/SignIn'
 import { endSession, meQuery } from './session/session'
-import { LoadFailed, Loading, NotFound } from './ui/Page'
+import { LoadFailed, Loading, NotFound, SupportOnly } from './ui/Page'
 
 function createQueries(): QueryClient {
   const onError = (error: Error) => {
@@ -52,7 +53,8 @@ function SignedIn() {
     <Routes>
       <Route element={<Shell me={me} />}>
         <Route index element={<Navigate to="/cai-dat" replace />} />
-        <Route path="cai-dat" element={<SettingsPage />} />
+        <Route path="cai-dat" element={<SettingsPage me={me} />} />
+        <Route path="cai-dat/nguoi-dung" element={me.role === 'support' ? <UsersPage /> : <SupportOnly />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

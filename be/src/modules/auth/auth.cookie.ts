@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express'
-import { SESSION_DAYS } from './auth.service'
+import { SESSION_DAYS } from '../sessions/sessions.service'
 
 const isSecure = process.env.NODE_ENV === 'production'
 // Browsers accept the __Host- prefix only from this exact site, over HTTPS.

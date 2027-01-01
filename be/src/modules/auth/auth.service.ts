@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import {
   BadRequestException,
   ConflictException,
@@ -6,17 +6,16 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common'
+import { SessionsService } from '../sessions/sessions.service'
 import { UsersService } from '../users/users.service'
 import { AuthRepository } from './auth.repository'
 import type { CurrentUser } from './current-user'
 import { networkOf } from './network'
 
-export const SESSION_DAYS = 90
 const LOCK_MINUTES = 15
 const ATTEMPTS_PER_PHONE = 5
 /** A whole family shares one address, so this is higher. */
 const ATTEMPTS_PER_NETWORK = 30
-const TOUCH_AFTER_MS = 60 * 60 * 1000
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
 
@@ -25,6 +24,7 @@ export class AuthService {
   constructor(
     private readonly repository: AuthRepository,
     private readonly users: UsersService,
+    private readonly sessions: SessionsService,
   ) {}
 
   /** Returns the token for the cookie. */
@@ -42,37 +42,19 @@ export class AuthService {
       throw new UnauthorizedException({ code: 'wrong_credentials', attemptsLeft })
     }
     await this.repository.clearAttempts(key)
-    await this.repository.deleteExpired(SESSION_DAYS)
-    const token = randomBytes(32).toString('base64url')
-    await this.repository.createSession({
-      tokenHash: sha256(token),
-      propertyId: member.propertyId,
-      userId: member.userId,
-      device,
-    })
-    return token
-  }
-
-  /** `renew` is true once in a while, when the cookie should get a new end date. */
-  async findSession(token: string): Promise<{ user: CurrentUser; renew: boolean } | null> {
-    const row = await this.repository.findSession(sha256(token), SESSION_DAYS)
-    if (!row) return null
-    const { lastUsedAt, ...user } = row
-    const renew = Date.now() - lastUsedAt.getTime() > TOUCH_AFTER_MS
-    if (renew) await this.repository.touchSession(row.sessionId)
-    return { user, renew }
+    await this.repository.deleteExpired()
+    return this.sessions.start(member.propertyId, member.userId, device)
   }
 
   async signOut(user: CurrentUser): Promise<void> {
-    await this.repository.deleteSession(user.sessionId)
+    await this.sessions.end(user.sessionId)
   }
 
   async replaceTemporaryPassword(user: CurrentUser, password: string): Promise<void> {
     if (!user.mustChangePassword) throw new ConflictException({ code: 'password_already_set' })
     if (await this.users.isPassword(user.userId, password))
       throw new BadRequestException({ code: 'password_unchanged' })
-    await this.users.setPassword(user.userId, password)
-    await this.repository.deleteOtherSessions(user.userId, user.sessionId)
+    await this.users.choosePassword(user, password)
   }
 
   private async attempt(key: string, limit: number): Promise<number> {
