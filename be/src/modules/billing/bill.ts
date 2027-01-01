@@ -1,4 +1,4 @@
-import { addMonths } from '../../dates'
+import { daysIn, firstDay, lastDay } from '../../dates'
 
 export type LineKind = 'rent' | 'electricity' | 'water' | 'trash' | 'internet' | 'other' | 'rounding'
 
@@ -76,9 +76,6 @@ export const line = (values: Partial<Line> & Pick<Line, 'kind' | 'amount'>): Lin
   ...values,
 })
 
-export const firstDay = (month: string) => `${month}-01`
-export const lastDay = (month: string) => `${month}-${String(daysIn(month)).padStart(2, '0')}`
-
 /** Whether the tenant lived there on any day of the month. */
 export const livedIn = (month: string, startedOn: string, endedOn: string | null) =>
   startedOn <= lastDay(month) && (endedOn === null || endedOn >= firstDay(month))
@@ -109,12 +106,6 @@ function meterLine(
   if (quantity < 0) throw new Error(`The ${kind} meter counts backwards`)
   const numbers = used === null ? { from, to } : {}
   return { ...line({ kind, quantity, unitPrice, amount: quantity * unitPrice }), ...numbers }
-}
-
-function daysIn(month: string): number {
-  const next = new Date(`${addMonths(month, 1)}-01T00:00:00Z`)
-  next.setUTCDate(0)
-  return next.getUTCDate()
 }
 
 /** Divides whole numbers and rounds halves up, without the small errors of fractions. */

@@ -1,0 +1,34 @@
+import { Controller, Get, HttpCode, Post } from '@nestjs/common'
+import { Id } from '../../http/id'
+import { Month } from '../../http/month'
+import { ValidBody } from '../../http/valid-body'
+import { User } from '../auth/auth.decorators'
+import type { CurrentUser } from '../auth/current-user'
+import { InvoicesController } from './invoices.controller'
+import { type AdjustBody, adjustSchema } from './invoices.schema'
+
+@Controller('invoices')
+export class InvoicesRoute {
+  constructor(private readonly controller: InvoicesController) {}
+
+  @Get('month/:month')
+  list(@User() user: CurrentUser, @Month() month: string) {
+    return this.controller.list(user, month)
+  }
+
+  @Get(':id')
+  get(@User() user: CurrentUser, @Id() id: string) {
+    return this.controller.get(user, id)
+  }
+
+  @Post(':id/adjust')
+  adjust(@User() user: CurrentUser, @Id() id: string, @ValidBody(adjustSchema) body: AdjustBody) {
+    return this.controller.adjust(user, id, body)
+  }
+
+  @Post(':id/void')
+  @HttpCode(204)
+  void(@User() user: CurrentUser, @Id() id: string) {
+    return this.controller.void(user, id)
+  }
+}

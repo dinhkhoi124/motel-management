@@ -25,6 +25,8 @@ export interface LeaseValues extends TenantValues {
   deposit: number
 }
 
+export type { LeaseWithTerms }
+
 @Injectable()
 export class LeasesService {
   constructor(
@@ -59,6 +61,11 @@ export class LeasesService {
     })
   }
 
+  /** Everybody who lived there on one of the days, with their room, tenant and terms. */
+  during(propertyId: string, from: string, to: string, tx?: EntityManager): Promise<LeaseWithTerms[]> {
+    return this.repository.during(propertyId, from, to, tx)
+  }
+
   async add(by: CurrentUser, roomId: string, values: LeaseValues & Reading): Promise<string> {
     return this.repository.transaction((tx) => this.addIn(tx, by, roomId, values))
   }
@@ -78,7 +85,7 @@ export class LeasesService {
       const lease = { propertyId, roomId, tenantId, startedOn, deposit, occupants }
       const leaseId = await this.repository.insert(tx, lease)
       await this.repository.insertTerm(tx, { propertyId, leaseId, startsOn: startedOn, endsOn, rent })
-      await this.meters.moveIn(tx, propertyId, roomId, { readOn, electricity, water })
+      await this.meters.moveIn(tx, { propertyId, roomId, leaseId }, { readOn, electricity, water })
       await this.audit.record(tx, by, 'lease.add', leaseId)
       return leaseId
     } catch (error) {
@@ -134,7 +141,7 @@ export class LeasesService {
       if (endedOn > today()) throw fieldProblem('endedOn', 'in_future')
       if (endedOn < lease.startedOn) throw fieldProblem('endedOn', 'before_start')
       const reading = { readOn: endedOn, electricity, water }
-      await this.meters.moveOut(tx, by.propertyId, lease.roomId, reading)
+      await this.meters.moveOut(tx, { propertyId: by.propertyId, roomId: lease.roomId, leaseId: id }, reading)
       await this.repository.update(tx, by.propertyId, id, { endedOn })
       await this.audit.record(tx, by, 'lease.end', id)
     })

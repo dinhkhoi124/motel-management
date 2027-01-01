@@ -26,6 +26,19 @@ export class LeasesRepository {
     return leases as LeaseWithTerms[]
   }
 
+  async during(propertyId: string, from: string, to: string, tx: EntityManager = this.db.manager) {
+    const leases = await tx
+      .createQueryBuilder(Lease, 'lease')
+      .innerJoinAndSelect('lease.tenant', 'tenant')
+      .innerJoinAndSelect('lease.room', 'room')
+      .leftJoinAndMapMany('lease.terms', LeaseTerm, 'term', 'term.leaseId = lease.id')
+      .where('lease.propertyId = :propertyId AND lease.startedOn <= :to', { propertyId, to })
+      .andWhere('(lease.endedOn IS NULL OR lease.endedOn >= :from)', { from })
+      .orderBy('term.startsOn')
+      .getMany()
+    return leases as LeaseWithTerms[]
+  }
+
   async lastEnd(tx: EntityManager, propertyId: string, roomId: string): Promise<string | null> {
     const last = await tx.findOne(Lease, {
       where: { propertyId, roomId, endedOn: Not(IsNull()) },
