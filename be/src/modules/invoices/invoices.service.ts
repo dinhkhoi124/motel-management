@@ -33,6 +33,11 @@ export class InvoicesService {
     return this.summaries(propertyId, await this.repository.ofMonth(propertyId, `${month}-01`))
   }
 
+  /** What the tenants were charged for electricity in a month. */
+  electricity(propertyId: string, month: string): Promise<{ kwh: number; amount: number }> {
+    return this.repository.electricity(propertyId, `${month}-01`)
+  }
+
   async ofRoom(propertyId: string, roomId: string) {
     return (await this.summaries(propertyId, await this.repository.ofRoom(propertyId, roomId))).reverse()
   }

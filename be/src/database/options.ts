@@ -3,6 +3,7 @@ import { AiRun } from './entities/ai-run.entity'
 import { AuditEntry } from './entities/audit-entry.entity'
 import { BankTransaction } from './entities/bank-transaction.entity'
 import { CollectionSettings } from './entities/collection-settings.entity'
+import { Expense } from './entities/expense.entity'
 import { Invoice } from './entities/invoice.entity'
 import { InvoiceLine } from './entities/invoice-line.entity'
 import { Lease } from './entities/lease.entity'
@@ -29,6 +30,7 @@ export function databaseOptions(url: string): DataSourceOptions {
       AuditEntry,
       BankTransaction,
       CollectionSettings,
+      Expense,
       Invoice,
       InvoiceLine,
       ReadingDraft,

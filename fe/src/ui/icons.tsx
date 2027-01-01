@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 
 const SHAPES = {
+  overview: <path d="M4 20h16M6.5 20v-7M12 20V5M17.5 20v-10" />,
+  cash: <path d="M7 4v15M3.5 15.5L7 19l3.5-3.5M17 20V5M13.5 8.5L17 5l3.5 3.5" />,
   tasks: <path d="M9 6h11M9 12h11M9 18h11M4 6l.8.8L6.4 5M4 12l.8.8L6.4 11M4 18l.8.8L6.4 17" />,
   money: (
     <>

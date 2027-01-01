@@ -163,7 +163,7 @@ function useReload() {
   const queries = useQueryClient()
   return () =>
     Promise.all(
-      [['billing'], ['invoices'], ['prices'], ['bank']].map((queryKey) =>
+      [['billing'], ['invoices'], ['prices'], ['bank'], ['overview']].map((queryKey) =>
         queries.invalidateQueries({ queryKey }),
       ),
     )

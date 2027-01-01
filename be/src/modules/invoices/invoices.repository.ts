@@ -26,6 +26,18 @@ export class InvoicesRepository {
     })
   }
 
+  async electricity(propertyId: string, month: string): Promise<{ kwh: number; amount: number }> {
+    const sums = await this.db
+      .createQueryBuilder(InvoiceLine, 'line')
+      .innerJoin('line.invoice', 'invoice')
+      .select('COALESCE(SUM(line.quantity), 0)', 'kwh')
+      .addSelect('COALESCE(SUM(line.amount), 0)', 'amount')
+      .where('invoice.propertyId = :propertyId AND invoice.month = :month', { propertyId, month })
+      .andWhere("invoice.voidedAt IS NULL AND line.kind = 'electricity'")
+      .getRawOne<{ kwh: string; amount: string }>()
+    return { kwh: Number(sums?.kwh), amount: Number(sums?.amount) }
+  }
+
   /** The newest bills that count of whoever lived in the room. */
   ofRoom(propertyId: string, roomId: string): Promise<Invoice[]> {
     return this.db.getRepository(Invoice).find({

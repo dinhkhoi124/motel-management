@@ -12,6 +12,12 @@ Template:
 - **Trade-off:** …
 ```
 
+## 2027-01-02: One function adds up all figures
+
+- **Decision:** the `overview` module reads the tables of other features itself, and `summarize` is the only function that adds up income. A month counts by the month of the bill or expense, and chosen days count by the day the money moved.
+- **Reason:** sums across features would otherwise need a query in each of them, and two places that add up would differ one day. A test compares the result with SQL that shares no code with it.
+- **Trade-off:** this module depends on the tables of others, so a migration of them must check its queries. It only reads.
+
 ## 2027-01-02: The deposit pays the last bills, and a preview is the real thing
 
 - **Decision:** moving out ends the lease, makes the missing bills and pays them from the deposit in one transaction. The preview runs the same code and rolls it back. A move-out can be undone as a whole until somebody else moves in.

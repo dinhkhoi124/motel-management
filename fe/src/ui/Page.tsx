@@ -11,6 +11,8 @@ export function Page(props: {
   back?: string
   action?: ReactNode
   wide?: boolean
+  /** Takes the place of the title. */
+  header?: ReactNode
   children: ReactNode
 }) {
   useEffect(() => {
@@ -18,19 +20,21 @@ export function Page(props: {
   }, [props.title])
   return (
     <div className={`mx-auto ${props.wide ? 'max-w-[960px]' : 'max-w-[600px]'}`}>
-      <header className="mb-6 flex min-h-12 items-center gap-2">
-        {props.back && (
-          <Link
-            to={props.back}
-            aria-label="Quay lại"
-            className="-ml-3 grid size-12 flex-none place-items-center rounded-control"
-          >
-            <Icon name="back" />
-          </Link>
-        )}
-        <h1 className="flex-1 font-bold text-title leading-tight wide:text-[32px]">{props.title}</h1>
-        {props.action}
-      </header>
+      {props.header ?? (
+        <header className="mb-6 flex min-h-12 items-center gap-2">
+          {props.back && (
+            <Link
+              to={props.back}
+              aria-label="Quay lại"
+              className="-ml-3 grid size-12 flex-none place-items-center rounded-control"
+            >
+              <Icon name="back" />
+            </Link>
+          )}
+          <h1 className="flex-1 font-bold text-title leading-tight wide:text-[32px]">{props.title}</h1>
+          {props.action}
+        </header>
+      )}
       {props.children}
     </div>
   )

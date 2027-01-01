@@ -5,7 +5,7 @@ import { openSignedIn } from './support'
 test('from the meters to the bills, then a discount and a wrong number', async ({ page }) => {
   await openSignedIn(page, '/he-thong')
   await letRooms(page, 2)
-  await page.goto('/')
+  await page.goto('/viec')
   await expect(page.getByText('Còn 2 phòng')).toBeVisible()
   await page.getByRole('link', { name: 'Bắt đầu' }).click()
 
@@ -48,7 +48,7 @@ test('from the meters to the bills, then a discount and a wrong number', async (
   await page.getByRole('button', { name: 'Hủy, nhập lại số' }).click()
   await dialog.getByRole('button', { name: 'Hủy hóa đơn' }).click()
   await expect(electricity).toHaveValue('1.086')
-  await page.goto('/')
+  await page.goto('/viec')
   await expect(page.getByText('1 phòng, 2.986.000đ')).toBeVisible()
 })
 

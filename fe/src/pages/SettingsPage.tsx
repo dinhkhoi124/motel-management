@@ -22,7 +22,7 @@ export function SettingsPage({ me }: { me: Me }) {
     },
   })
   return (
-    <Page title="Cài đặt">
+    <Page title="Cài đặt" back="/">
       <List>
         <LinkRow to="/cai-dat/gia" title="Giá điện, nước, phí" />
         <LinkRow to="/cai-dat/tai-khoan" title="Tài khoản nhận tiền" />

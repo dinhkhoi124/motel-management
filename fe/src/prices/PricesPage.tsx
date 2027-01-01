@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api'
 import { dong, monthText, numberOf } from '../format'
+import { electricityQuery, highPriceText, isTooHigh } from '../money/expenses'
 import { Button } from '../ui/Button'
 import { Card, Fact, Facts } from '../ui/Facts'
 import { Notice } from '../ui/Notice'
@@ -31,6 +32,7 @@ export function PricesPage() {
     queryKey: ['prices'],
     queryFn: () => api<{ months: string[]; lists: PriceList[] }>('GET', '/prices'),
   })
+  const electricity = useQuery(electricityQuery).data?.electricity
   const [chosen, setChosen] = useState<string>()
   if (prices.isPending) return <Loading />
   if (!prices.data) return <LoadFailed error={prices.error} onRetry={prices.refetch} />
@@ -41,6 +43,9 @@ export function PricesPage() {
   return (
     <Page title="Giá điện, nước, phí" back="/cai-dat">
       <div className="flex flex-col gap-5">
+        {electricity && isTooHigh(electricity) && (
+          <Notice look="warning">{highPriceText(electricity)}</Notice>
+        )}
         <PricesForm key={month} month={month} months={months} current={current} onMonth={setChosen} />
         {lists.map((list) => (
           <Card key={list.month} title={`Từ ${monthText(list.month).toLowerCase()}`}>

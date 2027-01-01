@@ -27,6 +27,10 @@ import { BillingController } from './modules/billing/billing.controller'
 import { BillingRepository } from './modules/billing/billing.repository'
 import { BillingRoute } from './modules/billing/billing.route'
 import { BillingService } from './modules/billing/billing.service'
+import { ExpensesController } from './modules/expenses/expenses.controller'
+import { ExpensesRepository } from './modules/expenses/expenses.repository'
+import { ExpensesRoute } from './modules/expenses/expenses.route'
+import { ExpensesService } from './modules/expenses/expenses.service'
 import { HealthController } from './modules/health/health.controller'
 import { HealthRepository } from './modules/health/health.repository'
 import { HealthRoute } from './modules/health/health.route'
@@ -49,6 +53,10 @@ import { MoveOutsController } from './modules/move-outs/move-outs.controller'
 import { MoveOutsRepository } from './modules/move-outs/move-outs.repository'
 import { MoveOutsRoute } from './modules/move-outs/move-outs.route'
 import { MoveOutsService } from './modules/move-outs/move-outs.service'
+import { OverviewController } from './modules/overview/overview.controller'
+import { OverviewRepository } from './modules/overview/overview.repository'
+import { OverviewRoute } from './modules/overview/overview.route'
+import { OverviewService } from './modules/overview/overview.service'
 import { PaymentsRepository } from './modules/payments/payments.repository'
 import { PaymentsService } from './modules/payments/payments.service'
 import { PricesController } from './modules/prices/prices.controller'
@@ -114,11 +122,13 @@ export class AppModule {
         AuthRoute,
         BankRoute,
         BillingRoute,
+        ExpensesRoute,
         HealthRoute,
         ImportsRoute,
         InvoicesRoute,
         LeasesRoute,
         MoveOutsRoute,
+        OverviewRoute,
         PricesRoute,
         RoomsRoute,
         SettingsRoute,
@@ -153,6 +163,9 @@ export class AppModule {
         BillingController,
         BillingRepository,
         BillingService,
+        ExpensesController,
+        ExpensesRepository,
+        ExpensesService,
         HealthController,
         HealthRepository,
         HealthService,
@@ -170,6 +183,9 @@ export class AppModule {
         MoveOutsController,
         MoveOutsRepository,
         MoveOutsService,
+        OverviewController,
+        OverviewRepository,
+        OverviewService,
         PaymentsRepository,
         PaymentsService,
         PricesController,
