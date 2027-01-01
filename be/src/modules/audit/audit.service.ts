@@ -4,6 +4,8 @@ import type { CurrentUser } from '../auth/current-user'
 import { AuditRepository } from './audit.repository'
 
 export type AuditAction =
+  | 'expense.add'
+  | 'expense.void'
   | 'invoice.adjust'
   | 'invoice.create'
   | 'invoice.sent'
