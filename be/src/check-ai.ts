@@ -10,6 +10,7 @@ async function run() {
   })
   const result = await app.get(AiService).write({
     purpose: 'check',
+    version: 1,
     instructions: 'Write a short, polite reminder to pay the rent.',
     facts: { room: '101', amount: '2.500.000đ', due: '05/01/2027' },
     template: 'Phòng 101 còn 2.500.000đ, hạn đóng 05/01/2027.',

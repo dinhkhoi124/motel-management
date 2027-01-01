@@ -17,7 +17,8 @@
 | Income and expenses | Expenses by month and kind, the price of electricity next to that of the company, money received in a year next to the tax limit |
 | Overview | The start page: received, profit, occupied rooms and four charts by month, quarter, year or chosen days |
 | Temporary residence | A list of tenants, and an Excel file with the full ID numbers for the police after typing the password again. Each download is recorded |
-| AI | `AiService.write` is the single entry point. It calls OpenAI and uses a template when there is no key, the call fails, or the AI writes a wrong number |
+| AI | `AiService.write` is the single entry point. It calls OpenAI and uses a template when there is no key, the call fails, the AI writes a wrong number or leaves the amount out, or the limit of the day is reached |
+| Drafts | Payment reminders, posts for an empty room and a summary of a period, each to read and change before it is sent |
 | Docker | `npm run dev` runs the database, the API and the web app |
 | Server | Release script that returns to the previous version on failure, encrypted backups, restore |
 | CI | Four parallel jobs: API, web app, development environment, server installation |
@@ -33,7 +34,7 @@
 | M4 | Deposits, move-out, income and expenses, temporary residence registration, overview | The figures match an independent calculation |
 | M5 | AI payment reminders, room listings, monthly summary | A text with an unknown amount is blocked |
 
-M0 is waiting for a server and a domain. The code of M1 to M4 is complete. M3 still needs a real transfer, a real SePay account and a real iPhone. M2 still has to be compared with a month of the paper records, and M4 with one old move-out. No real data is entered before M0 is done.
+M0 is waiting for a server and a domain. The code of M1 to M5 is complete. M3 still needs a real transfer, a real SePay account and a real iPhone. M2 still has to be compared with a month of the paper records, and M4 with one old move-out. M5 has never talked to OpenAI, so about ten real answers must be read first. No real data is entered before M0 is done.
 
 ## Later, and why
 
@@ -41,7 +42,7 @@ M0 is waiting for a server and a domain. The code of M1 to M4 is complete. M3 st
 | --- | --- |
 | Error tracking (Sentry), alerts when the site is down or a backup fails | A server exists in M0 |
 | Reading scanned PDF files and photos | The family has such files and the data may be read by an outside service |
-| Prompt version in the AI log, and sample cases to compare AI results | Building the AI features in M5 |
+| Sample cases to compare AI results | An OpenAI key exists |
 | Opening the web app without a network | Somebody reads meters where there is no signal at all |
 | Chatbot, `pgvector` | The main flow is stable |
 

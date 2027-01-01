@@ -12,6 +12,12 @@ Template:
 - **Trade-off:** …
 ```
 
+## 2027-01-02: The AI copies numbers and never works them out
+
+- **Decision:** the API works out every number, also each difference, and the AI gets them as finished texts. An answer with another number, or without the amount to pay, is thrown away for the template. Links are a placeholder that the web app fills in.
+- **Reason:** a wrong amount in a message costs trust. Without a key the same buttons still work.
+- **Trade-off:** a sentence with right numbers and a wrong meaning is not noticed, so a person reads every text.
+
 ## 2027-01-02: The file with full ID numbers asks for the password
 
 - **Decision:** any account of the house can download the list of tenants for the police, but types its password again. The number of tries is limited, each download is recorded, and the browser builds the file.

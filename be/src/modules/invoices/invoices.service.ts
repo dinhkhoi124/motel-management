@@ -4,6 +4,7 @@ import type { EntityManager } from 'typeorm'
 import type { Invoice } from '../../database/entities/invoice.entity'
 import { addMonths, today } from '../../dates'
 import { fieldProblem } from '../../http/field-problem'
+import { dateText, dong } from '../../texts'
 import { AuditService } from '../audit/audit.service'
 import type { CurrentUser } from '../auth/current-user'
 import { type Bill, line, totalUp } from '../billing/bill'
@@ -68,6 +69,17 @@ export class InvoicesService {
     }
   }
 
+  /** What a reminder may say. Without the name, the phone number and the link. */
+  async debt(propertyId: string, id: string) {
+    const invoice = await this.find(propertyId, id)
+    if (invoice.voidedAt) throw new ConflictException({ code: 'invoice_voided' })
+    const [view] = await this.summaries(propertyId, [invoice])
+    if (!view || view.left === 0) throw new ConflictException({ code: 'nothing_owed' })
+    const older = await this.older(invoice)
+    const { room, month, dueOn, left } = view
+    return { room, month, dueOn, left, older, address: invoice.lease?.tenant?.address ?? 'bạn' }
+  }
+
   /** Nothing in it says who the tenant is, because anyone with the link can open it. */
   async forTenant(token: string) {
     const invoice = await this.repository.findByToken(token)
@@ -106,7 +118,7 @@ export class InvoicesService {
       phòng: invoice.roomCode,
       tháng: monthOf(invoice.month),
       tiền: amount,
-      hạn: invoice.dueOn.split('-').reverse().join('/'),
+      hạn: dateText(invoice.dueOn),
       link: '{link}',
     })
   }
@@ -340,8 +352,6 @@ const summary = (invoice: Invoice, paid: number) => ({
   /** Never below zero. What was paid too much is for the next bill. */
   left: Math.max(0, invoice.total - paid),
 })
-
-const dong = (value: number) => `${new Intl.NumberFormat('vi-VN').format(value)}đ`
 
 const sumOf = (bills: { left: number }[]) => bills.reduce((sum, { left }) => sum + left, 0)
 

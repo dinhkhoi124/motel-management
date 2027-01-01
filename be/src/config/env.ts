@@ -25,6 +25,8 @@ const schema = z
     SEPAY_API_KEY: optional,
     OPENAI_API_KEY: optional,
     OPENAI_MODEL: optional,
+    /** Texts per 24 hours. After that, the templates are used. */
+    AI_DAILY_LIMIT: z.coerce.number().int().min(0).default(100),
     AI_TIMEOUT_SECONDS: z.coerce.number().positive().default(20),
   })
   .refine((env) => !env.OPENAI_API_KEY || env.OPENAI_MODEL, {

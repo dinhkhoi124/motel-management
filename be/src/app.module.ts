@@ -27,6 +27,9 @@ import { BillingController } from './modules/billing/billing.controller'
 import { BillingRepository } from './modules/billing/billing.repository'
 import { BillingRoute } from './modules/billing/billing.route'
 import { BillingService } from './modules/billing/billing.service'
+import { DraftsController } from './modules/drafts/drafts.controller'
+import { DraftsRoute } from './modules/drafts/drafts.route'
+import { DraftsService } from './modules/drafts/drafts.service'
 import { ExpensesController } from './modules/expenses/expenses.controller'
 import { ExpensesRepository } from './modules/expenses/expenses.repository'
 import { ExpensesRoute } from './modules/expenses/expenses.route'
@@ -122,6 +125,7 @@ export class AppModule {
         AuthRoute,
         BankRoute,
         BillingRoute,
+        DraftsRoute,
         ExpensesRoute,
         HealthRoute,
         ImportsRoute,
@@ -163,6 +167,8 @@ export class AppModule {
         BillingController,
         BillingRepository,
         BillingService,
+        DraftsController,
+        DraftsService,
         ExpensesController,
         ExpensesRepository,
         ExpensesService,
