@@ -13,6 +13,9 @@
 | Import | Reads Excel, Word and PDF files in the browser. A person completes and checks the rows, then all of them are saved or none |
 | Billing | Meter readings saved while typing, also without a network. Bills for all rooms at once after a check, discounts and corrections |
 | Payments | Bills sent one by one through Zalo, a page for the tenant with a VietQR code, transfers from SePay that find their bill by a code, unclear transfers, cash, and taking payments back |
+| Move-out | The last bill by days, paid from the deposit together with older debts. A preview comes first, and the whole can be undone |
+| Income and expenses | Expenses by month and kind, the price of electricity next to that of the company, money received in a year next to the tax limit |
+| Overview | The start page: received, profit, occupied rooms and four charts by month, quarter, year or chosen days |
 | AI | `AiService.write` is the single entry point. It calls OpenAI and uses a template when there is no key, the call fails, or the AI writes a wrong number |
 | Docker | `npm run dev` runs the database, the API and the web app |
 | Server | Release script that returns to the previous version on failure, encrypted backups, restore |

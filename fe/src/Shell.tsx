@@ -6,10 +6,12 @@ import { type Me, ROLE_NAMES } from './session/session'
 import { Icon, type IconName, Logo } from './ui/icons'
 
 // A page is added here when it works.
-const MENU: { to: string; label: string; icon: IconName }[] = [
-  { to: '/viec', label: 'Việc cần làm', icon: 'tasks' },
-  { to: '/thu-tien', label: 'Thu tiền', icon: 'money' },
+const MENU: { to: string; label: string; short?: string; icon: IconName }[] = [
+  { to: '/tong-quan', label: 'Tổng quan', icon: 'overview' },
+  { to: '/viec', label: 'Việc cần làm', short: 'Việc', icon: 'tasks' },
   { to: '/phong', label: 'Phòng', icon: 'rooms' },
+  { to: '/thu-tien', label: 'Thu tiền', icon: 'money' },
+  { to: '/thu-chi', label: 'Thu chi', icon: 'cash' },
   { to: '/cai-dat', label: 'Cài đặt', icon: 'settings' },
 ]
 
@@ -62,14 +64,15 @@ export function Shell({ me }: { me: Me }) {
         aria-label="Menu chính"
         className="flex flex-none border-line border-t bg-surface pb-[env(safe-area-inset-bottom)] wide:hidden"
       >
-        {MENU.map(({ to, label, icon }) => (
+        {/* Five fit on a phone. The settings are in the corner of the first page. */}
+        {MENU.slice(0, 5).map(({ to, label, short, icon }) => (
           <NavLink
             key={to}
             to={to}
             className="flex min-h-[58px] flex-1 flex-col items-center gap-0.5 pt-2 pb-2 font-semibold text-[13px] text-ink-soft aria-[current=page]:text-primary"
           >
             <Icon name={icon} />
-            {label}
+            {short ?? label}
           </NavLink>
         ))}
       </nav>

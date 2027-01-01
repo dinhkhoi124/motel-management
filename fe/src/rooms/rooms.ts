@@ -54,5 +54,6 @@ export async function reloadRooms(queries: QueryClient): Promise<void> {
     queries.invalidateQueries({ queryKey: ['rooms'] }),
     queries.invalidateQueries({ queryKey: ['leases'] }),
     queries.invalidateQueries({ queryKey: ['billing'] }),
+    queries.invalidateQueries({ queryKey: ['overview'] }),
   ])
 }

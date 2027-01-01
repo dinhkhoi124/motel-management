@@ -34,7 +34,7 @@ test('send two bills, then cash, and take it back', async ({ page, context }) =>
   await openSignedIn(page, '/he-thong')
   await makeBills(page, 2)
   await context.route('https://zalo.me/**', (route) => route.fulfill({ body: 'Zalo' }))
-  await page.goto('/')
+  await page.goto('/viec')
   await expect(page.getByText('Gửi 2 hóa đơn')).toBeVisible()
   await page.getByRole('link', { name: 'Gửi qua Zalo' }).click()
   for (const room of [101, 102]) {

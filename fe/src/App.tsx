@@ -9,8 +9,10 @@ import { ImportPage } from './import/ImportPage'
 import { AccountPage } from './money/AccountPage'
 import { CollectPage } from './money/CollectPage'
 import { MessagePage } from './money/MessagePage'
+import { MoneyPage } from './money/MoneyPage'
 import { SendPage } from './money/SendPage'
 import { TransactionPage } from './money/TransactionPage'
+import { OverviewPage } from './overview/OverviewPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { StatusPage } from './pages/StatusPage'
 import { UsersPage } from './pages/UsersPage'
@@ -67,7 +69,9 @@ function SignedIn() {
   return (
     <Routes>
       <Route element={<Shell me={me} />}>
-        <Route index element={<Navigate to="/viec" replace />} />
+        <Route index element={<Navigate to="/tong-quan" replace />} />
+        <Route path="tong-quan" element={<OverviewPage />} />
+        <Route path="thu-chi" element={<MoneyPage />} />
         <Route path="viec" element={<TasksPage />} />
         <Route path="chot-so/:month" element={<ReadingsPage />} />
         <Route path="chot-so/:month/kiem-tra" element={<CheckPage />} />

@@ -27,7 +27,9 @@ export function TransactionPage() {
   const [chosen, setChosen] = useState<InvoiceSummary>()
   const done = async () => {
     navigate(BACK, { replace: true })
-    await Promise.all([['bank'], ['invoices']].map((queryKey) => queries.invalidateQueries({ queryKey })))
+    await Promise.all(
+      [['bank'], ['invoices'], ['overview']].map((queryKey) => queries.invalidateQueries({ queryKey })),
+    )
   }
   const mark = useMutation({
     mutationFn: (action: 'ignore' | 'restore') => api('POST', `/bank/${id}/${action}`),
