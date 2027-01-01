@@ -1,12 +1,14 @@
 import type { DataSourceOptions } from 'typeorm'
 import { AiRun } from './entities/ai-run.entity'
 import { AuditEntry } from './entities/audit-entry.entity'
+import { CollectionSettings } from './entities/collection-settings.entity'
 import { Invoice } from './entities/invoice.entity'
 import { InvoiceLine } from './entities/invoice-line.entity'
 import { Lease } from './entities/lease.entity'
 import { LeaseTerm } from './entities/lease-term.entity'
 import { LoginAttempt } from './entities/login-attempt.entity'
 import { MeterReading } from './entities/meter-reading.entity'
+import { Payment } from './entities/payment.entity'
 import { PriceList } from './entities/price-list.entity'
 import { Property } from './entities/property.entity'
 import { PropertyMember } from './entities/property-member.entity'
@@ -23,6 +25,7 @@ export function databaseOptions(url: string): DataSourceOptions {
     entities: [
       AiRun,
       AuditEntry,
+      CollectionSettings,
       Invoice,
       InvoiceLine,
       ReadingDraft,
@@ -30,6 +33,7 @@ export function databaseOptions(url: string): DataSourceOptions {
       LeaseTerm,
       LoginAttempt,
       MeterReading,
+      Payment,
       PriceList,
       Property,
       PropertyMember,

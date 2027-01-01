@@ -1,6 +1,7 @@
 import { daysIn, firstDay, lastDay } from '../../dates'
 
-export type LineKind = 'rent' | 'electricity' | 'water' | 'trash' | 'internet' | 'other' | 'rounding'
+export type LineKind =
+  'rent' | 'electricity' | 'water' | 'trash' | 'internet' | 'other' | 'rounding' | 'credit'
 
 /** One line of a bill, with everything that is needed to explain its amount. */
 export interface Line {
@@ -34,6 +35,8 @@ export interface BillInput {
   from: Meters
   /** `…Used` is what was used when a meter was replaced, because the numbers then say nothing. */
   to: Meters & { electricityUsed: number | null; waterUsed: number | null }
+  /** What the tenant paid too much before. */
+  credit: number
 }
 
 export interface Bill {
@@ -44,7 +47,16 @@ export interface Bill {
 const ROUND_TO = 1000
 
 /** What a tenant owes for a month. Whole VND only, and the same input always gives the same bill. */
-export function calculateBill({ month, startedOn, endedOn, terms, prices, from, to }: BillInput): Bill {
+export function calculateBill({
+  month,
+  startedOn,
+  endedOn,
+  terms,
+  prices,
+  from,
+  to,
+  credit,
+}: BillInput): Bill {
   const lines = [
     rentLine(month, startedOn, endedOn, terms),
     meterLine('electricity', from.electricity, to.electricity, to.electricityUsed, prices.electricity),
@@ -52,17 +64,27 @@ export function calculateBill({ month, startedOn, endedOn, terms, prices, from, 
     line({ kind: 'trash', amount: prices.trash }),
     line({ kind: 'internet', amount: prices.internet }),
   ]
-  return withRounding(lines)
+  return totalUp(lines, credit)
 }
 
-/** Adds the line that brings the total to a round number, and replaces the one from before. */
-export function withRounding(lines: Line[]): Bill {
-  const kept = lines.filter(({ kind, amount }) => kind !== 'rounding' && (amount !== 0 || kind === 'rent'))
+/**
+ * Rounds the total and then takes off the credit, each in a line of its own. Lines of that kind from before are
+ * replaced. The credit never takes more than the bill, and the rest waits for the next one.
+ */
+export function totalUp(lines: Line[], credit: number): Bill {
+  const kept = lines.filter(
+    ({ kind, amount }) => kind !== 'rounding' && kind !== 'credit' && (amount !== 0 || kind === 'rent'),
+  )
   const sum = kept.reduce((total, { amount }) => total + amount, 0)
-  const total = divide(sum, ROUND_TO) * ROUND_TO
+  const rounded = divide(sum, ROUND_TO) * ROUND_TO
+  const used = Math.max(0, Math.min(credit, rounded))
   return {
-    total,
-    lines: total === sum ? kept : [...kept, line({ kind: 'rounding', amount: total - sum })],
+    total: rounded - used,
+    lines: [
+      ...kept,
+      ...(rounded === sum ? [] : [line({ kind: 'rounding', amount: rounded - sum })]),
+      ...(used === 0 ? [] : [line({ kind: 'credit', amount: -used })]),
+    ],
   }
 }
 

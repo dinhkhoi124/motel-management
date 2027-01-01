@@ -2,6 +2,17 @@ import type { NestExpressApplication } from '@nestjs/platform-express'
 import type { DataSource } from 'typeorm'
 import { addMonths, lastDay, today } from '../src/dates'
 import { highUsage } from '../src/modules/billing/usage'
+import {
+  invoice as invoiceFor,
+  letRoom as letFor,
+  m1,
+  m2,
+  m3,
+  makeBill,
+  numbers,
+  row as rowFor,
+  setPrices,
+} from './billing-support'
 import { signedIn, startApp } from './support'
 
 let app: NestExpressApplication
@@ -9,72 +20,22 @@ let db: DataSource
 let stop: () => Promise<void>
 let agent: Awaited<ReturnType<typeof signedIn>>
 
-// Bills for the last three months, whatever the day of the test run is.
-const now = today().slice(0, 7)
-const [m3, m2, m1] = [-3, -2, -1].map((count) => addMonths(now, count)) as [string, string, string]
-const PRICES = { electricity: 3500, water: 15_000, trash: 30_000, internet: 50_000 }
-
 beforeAll(async () => {
   ;({ app, db, stop } = await startApp())
   agent = await signedIn(app, '0900000001')
-  await agent
-    .put('/api/prices')
-    .send({ month: m1, ...PRICES })
-    .expect(204)
-  // Prices cannot be set for the past, so the older ones are put there directly.
-  await db.query('UPDATE price_lists SET starts_on = $1', [`${m3}-01`])
+  await setPrices(agent, db)
 })
 afterAll(() => stop?.())
 
-let next = 100
-/** A tenant who has lived there for long, and has paid until the end of the month before `first`. */
-async function letRoom(first: string, change = {}) {
-  const code = String(++next)
-  const room = { code, rent: 2_500_000, electricity: 1000, water: 50 }
-  const roomId = (await agent.post('/api/rooms').send(room).expect(201)).body.id
-  const lease = {
-    roomId,
-    name: 'Nguyễn Văn Thử',
-    phone: '0900000111',
-    address: 'em',
-    occupants: 2,
-    startedOn: '2025-03-01',
-    endsOn: '2030-02-28',
-    rent: 2_500_000,
-    deposit: 0,
-    readOn: lastDay(addMonths(first, -1)),
-    electricity: 1000,
-    water: 50,
-    ...change,
-  }
-  const leaseId = (await agent.post('/api/leases').send(lease).expect(201)).body.id
-  return { code, roomId, leaseId }
-}
-const numbers = (electricity: number | null, water: number | null, change = {}) => ({
-  electricity,
-  water,
-  electricityReplaced: false,
-  waterReplaced: false,
-  electricityUsed: null,
-  waterUsed: null,
-  revision: 0,
-  ...change,
-})
+const letRoom = (first: string) => letFor(agent, first)
 const save = (month: string, leaseId: string, body: object) =>
   agent.put(`/api/billing/${month}/readings/${leaseId}`).send(body)
-const row = async (month: string, leaseId: string) =>
-  (await agent.get(`/api/billing/${month}`).expect(200)).body.rows.find(
-    (one: { leaseId: string }) => one.leaseId === leaseId,
-  )
+const row = (month: string, leaseId: string) => rowFor(agent, month, leaseId)
 const create = (month: string, ...bills: { leaseId: string; total: number }[]) =>
   agent.post(`/api/billing/${month}/invoices`).send({ bills })
-/** Reads the meters and makes the bill, and gives its ID. */
-async function bill(month: string, leaseId: string, electricity: number, water: number): Promise<string> {
-  const { body } = await save(month, leaseId, numbers(electricity, water)).expect(200)
-  await create(month, { leaseId, total: body.bill.total }).expect(201)
-  return (await row(month, leaseId)).invoice.id
-}
-const invoice = async (id: string) => (await agent.get(`/api/invoices/${id}`).expect(200)).body
+const bill = (month: string, leaseId: string, electricity: number, water: number) =>
+  makeBill(agent, month, leaseId, electricity, water)
+const invoice = (id: string) => invoiceFor(agent, id)
 const end = (leaseId: string, endedOn: string, electricity: number, water: number) =>
   agent.post(`/api/leases/${leaseId}/end`).send({ endedOn, electricity, water })
 
@@ -266,7 +227,7 @@ test('another property sees and changes nothing', async () => {
   await stranger.put(`/api/billing/${m1}/readings/${leaseId}`).send(numbers(1, 1)).expect(404)
   const bills = [{ leaseId, total: 1 }]
   await stranger.post(`/api/billing/${m1}/invoices`).send({ bills }).expect(404)
-  for (const month of ['2027-13', 'x', addMonths(now, 1)])
+  for (const month of ['2027-13', 'x', addMonths(today().slice(0, 7), 1)])
     await agent.get(`/api/billing/${month}`).expect(404)
 })
 

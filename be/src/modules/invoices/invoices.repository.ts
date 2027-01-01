@@ -6,7 +6,7 @@ import type { Line } from '../billing/bill'
 
 export type NewInvoice = Pick<
   Invoice,
-  'propertyId' | 'leaseId' | 'roomCode' | 'month' | 'dueOn' | 'total' | 'readingId'
+  'propertyId' | 'leaseId' | 'roomCode' | 'month' | 'dueOn' | 'total' | 'readingId' | 'code' | 'token'
 > &
   Partial<Pick<Invoice, 'replacesId'>>
 
@@ -33,6 +33,25 @@ export class InvoicesRepository {
       relations: { lines: true },
       order: { month: 'ASC' },
     })
+  }
+
+  /** The bills of every month that are not paid in full, the oldest first. */
+  unpaid(propertyId: string, leaseId?: string, tx: EntityManager = this.db.manager): Promise<Invoice[]> {
+    const paid =
+      'SELECT COALESCE(SUM(payments.amount), 0) FROM payments WHERE payments.invoice_id = invoice.id'
+    return tx
+      .createQueryBuilder(Invoice, 'invoice')
+      .innerJoinAndSelect('invoice.lease', 'lease')
+      .innerJoinAndSelect('lease.tenant', 'tenant')
+      .where('invoice.propertyId = :propertyId AND invoice.voidedAt IS NULL', { propertyId })
+      .andWhere(leaseId ? 'invoice.leaseId = :leaseId' : 'TRUE', { leaseId })
+      .andWhere(`invoice.total > (${paid})`)
+      .orderBy('invoice.month')
+      .getMany()
+  }
+
+  async markSent(tx: EntityManager, id: string): Promise<void> {
+    await tx.update(Invoice, { id, sentAt: IsNull() }, { sentAt: new Date() })
   }
 
   find(propertyId: string, id: string, tx: EntityManager = this.db.manager): Promise<Invoice | null> {
