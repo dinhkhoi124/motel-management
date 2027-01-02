@@ -13,9 +13,14 @@ const leases = [{ roomId: '101', endsOn: '2027-02-20' }] as Lease[]
 const row = (change: object) =>
   ({ room: '101', invoice: null, bill: null, used: { electricity: null, water: null }, ...change }) as Row
 const titles = (rows: Row[], hasPrices = true) =>
-  tasksOf({ rooms, leases, unpaid: [], unclear: 0, billing: { '2027-02': { hasPrices, rows } } }).map(
-    ({ title }) => title,
-  )
+  tasksOf({
+    rooms,
+    leases,
+    unpaid: [],
+    unclear: 0,
+    refunds: [],
+    billing: { '2027-02': { hasPrices, rows } },
+  }).map(({ title }) => title)
 const LATER = ['Phòng 101 sắp hết hợp đồng', '1 phòng đang trống']
 
 test('the month to finish changes on the 25th', () => {
@@ -52,12 +57,14 @@ test('bills to send, transfers without a room and late payments', () => {
     leases,
     unpaid,
     unclear: 2,
+    refunds: [{ leaseId: 'x', room: '102', name: 'Thử', phone: '0900000111', amount: 50_000 }],
     billing: { '2027-01': { hasPrices: true, rows: [] } },
-  }).slice(0, 3)
+  }).slice(0, 4)
   expect(tasks.map(({ title }) => title)).toEqual([
     'Gửi 1 hóa đơn',
     '2 khoản tiền chưa rõ phòng',
     '2 hóa đơn trễ hạn',
+    'Trả lại tiền cho 1 người đã dọn đi',
   ])
   expect(tasks[2]?.detail).toBe('Phòng 101, 2.000.000đ')
 })

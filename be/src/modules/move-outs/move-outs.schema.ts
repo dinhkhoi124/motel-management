@@ -13,6 +13,9 @@ export const moveOutSchema = z.object({
 })
 export type MoveOutBody = z.infer<typeof moveOutSchema>
 
+export const refundSchema = z.object({ amount: money })
+export type RefundBody = z.infer<typeof refundSchema>
+
 /** `balance` is what the person saw before they agreed. */
 export const confirmedMoveOutSchema = moveOutSchema.extend({ balance: z.int() })
 export type ConfirmedMoveOutBody = z.infer<typeof confirmedMoveOutSchema>

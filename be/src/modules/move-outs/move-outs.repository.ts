@@ -39,6 +39,15 @@ export class MoveOutsRepository {
     return moveOut
   }
 
+  /** Everybody who has left, or one of them. */
+  all(propertyId: string, leaseId?: string, tx: EntityManager = this.db.manager): Promise<MoveOut[]> {
+    return tx.find(MoveOut, {
+      where: { propertyId, undoneAt: IsNull(), ...(leaseId && { leaseId }) },
+      relations: { lease: { tenant: true, room: true } },
+      order: { createdAt: 'DESC' },
+    })
+  }
+
   lastOfRoom(propertyId: string, roomId: string): Promise<MoveOut | null> {
     return this.db.getRepository(MoveOut).findOne({
       where: { propertyId, undoneAt: IsNull(), lease: { roomId } },

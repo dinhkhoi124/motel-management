@@ -1,6 +1,7 @@
 import { billingMonth, type MonthData, type Row, toRead, usedMonth } from '../billing/billing'
 import type { InvoiceSummary } from '../billing/invoices'
 import { addMonths, dateText, dong, monthText, today } from '../format'
+import type { Refund } from '../money/refunds'
 import { endsSoon, type Lease, type RoomSummary } from '../rooms/rooms'
 
 export interface Task {
@@ -24,10 +25,12 @@ export function tasksOf(data: {
   unpaid: InvoiceSummary[]
   /** How many transfers wait for a room. */
   unclear: number
+  /** Money that belongs to tenants who have left. */
+  refunds: Refund[]
   /** By month. */
   billing: Record<string, MonthData>
 }): Task[] {
-  const { rooms, leases, unpaid, unclear, billing } = data
+  const { rooms, leases, unpaid, unclear, refunds, billing } = data
   if (rooms.length === 0)
     return [{ title: 'Thêm phòng', detail: 'Chưa có phòng nào', button: 'Bắt đầu', to: '/phong' }]
   const tasks: Task[] = []
@@ -41,6 +44,13 @@ export function tasksOf(data: {
     })
   for (const month of months) tasks.push(...billingTasks(month, billing[month]?.rows ?? []))
   tasks.push(...moneyTasks(unpaid, unclear))
+  if (refunds.length > 0)
+    tasks.push({
+      title: `Trả lại tiền cho ${refunds.length} người đã dọn đi`,
+      detail: refunds.map(({ room, amount }) => `Phòng ${room}, ${dong(amount)}`).join('. '),
+      button: 'Xem',
+      to: '/thu-tien',
+    })
   const byRoom = new Map(leases.map((lease) => [lease.roomId, lease]))
   const ending = leases.filter(endsSoon).sort((a, b) => (a.endsOn < b.endsOn ? -1 : 1))
   for (const { roomId, endsOn } of ending)

@@ -1,5 +1,6 @@
 import { createHmac, randomInt } from 'node:crypto'
 import { expect, type Page, test } from '@playwright/test'
+import { today } from '../src/format'
 import { makeBills } from './billing-support'
 import { openSignedIn } from './support'
 
@@ -92,6 +93,25 @@ test('the tenant opens the bill and the transfer is recorded', async ({ page }) 
   await expect(page.getByText('Còn 0đ')).toBeVisible()
   await page.getByRole('button', { name: 'Đã đóng 2' }).click()
   await expect(page.getByRole('link', { name: 'Phòng' })).toHaveCount(3)
+
+  // The tenant of the first room leaves, and then pays once more by mistake.
+  const leases = await (await page.request.get('/api/leases')).json()
+  const rooms = await (await page.request.get('/api/rooms')).json()
+  const roomId = rooms.find((room: { code: string }) => room.code === first?.room).id
+  const leaseId = leases.find((lease: { roomId: string }) => lease.roomId === roomId).id
+  const end = { endedOn: today(), electricity: 1100, water: 60 }
+  const { balance } = await (
+    await page.request.post(`/api/move-outs/${leaseId}/preview`, { data: end })
+  ).json()
+  const left = await page.request.post(`/api/move-outs/${leaseId}`, { data: { ...end, balance } })
+  expect(left.status()).toBe(204)
+  await transfer(page, account, Math.max(0, -balance) + 500_000, `MBVCB ${code}`)
+  await page.goto('/viec')
+  await expect(page.getByText('Trả lại tiền cho 1 người đã dọn đi')).toBeVisible()
+  await page.goto('/thu-tien')
+  await page.getByRole('button', { name: 'Đã trả lại' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Đã trả' }).click()
+  await expect(page.getByText('Trả lại người đã dọn đi')).toBeHidden()
 })
 
 test('change the text that is sent', async ({ page }) => {

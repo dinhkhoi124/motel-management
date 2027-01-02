@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, api } from '../api'
 import { InvoiceTag } from '../billing/InvoiceTag'
 import { roomInvoicesQuery } from '../billing/invoices'
@@ -8,6 +8,7 @@ import { ListingDialog } from '../drafts/ListingDialog'
 import { dateText, dong, monthText, spacedNumber, spacedPhone } from '../format'
 import { explain } from '../texts'
 import { Button, ButtonLink } from '../ui/Button'
+import { Dialog } from '../ui/Dialog'
 import { Card, Fact, Facts } from '../ui/Facts'
 import { List } from '../ui/List'
 import { Notice } from '../ui/Notice'
@@ -19,7 +20,7 @@ import { RenewDialog } from './RenewDialog'
 import { RoomDialog } from './RoomDialog'
 import { endsSoon, type Lease, leasesQuery, type Room, reloadRooms, roomQuery } from './rooms'
 
-type Open = 'room' | 'renew' | 'listing'
+type Open = 'room' | 'renew' | 'listing' | 'remove'
 
 export function RoomPage() {
   const { id = '' } = useParams()
@@ -58,12 +59,18 @@ export function RoomPage() {
             </ButtonLink>
             <Button onClick={() => setOpen('listing')}>Soạn bài đăng</Button>
             <MoveOutCard roomId={id} />
+            {room.reading?.kind === 'initial' && (
+              <Button look="link" onClick={() => setOpen('remove')}>
+                Thêm nhầm, xóa phòng này
+              </Button>
+            )}
           </>
         )}
         <InvoicesCard roomId={id} />
         {room.reading && <MetersCard reading={room.reading} />}
       </div>
       {open === 'room' && <RoomDialog room={room} onClose={close} />}
+      {open === 'remove' && <RemoveDialog room={room} onClose={close} />}
       {open === 'listing' && <ListingDialog room={room} onClose={close} />}
       {open === 'renew' && lease && <RenewDialog room={room} lease={lease} onClose={close} />}
     </Page>
@@ -100,6 +107,31 @@ function LeaseCard({ lease, onOpen }: { lease: Lease; onOpen: (dialog: Open) => 
         </ButtonLink>
       </div>
     </Card>
+  )
+}
+
+function RemoveDialog({ room, onClose }: { room: Room; onClose: () => void }) {
+  const queries = useQueryClient()
+  const navigate = useNavigate()
+  const remove = useMutation({
+    mutationFn: () => api('DELETE', `/rooms/${room.id}`),
+    onSuccess: async () => {
+      navigate('/phong', { replace: true })
+      queries.removeQueries({ queryKey: ['rooms', room.id] })
+      await reloadRooms(queries)
+    },
+  })
+  return (
+    <Dialog title={`Xóa phòng ${room.code}?`} onClose={onClose}>
+      {remove.error instanceof ApiError && <Notice look="warning">{explain(remove.error)}</Notice>}
+      <p className="mb-5">Phòng và số điện nước ban đầu bị xóa hẳn. Muốn có lại thì thêm phòng mới.</p>
+      <div className="grid grid-cols-2 gap-3">
+        <Button onClick={onClose}>Không</Button>
+        <Button look="danger" busy={remove.isPending} onClick={() => remove.mutate()}>
+          Xóa phòng
+        </Button>
+      </div>
+    </Dialog>
   )
 }
 

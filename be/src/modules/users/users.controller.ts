@@ -22,4 +22,12 @@ export class UsersController {
   async signOutEverywhere(user: CurrentUser, id: string): Promise<void> {
     await this.users.signOutEverywhere(user, id)
   }
+
+  async disable(user: CurrentUser, id: string): Promise<void> {
+    await this.users.disable(user, id)
+  }
+
+  async enable(user: CurrentUser, id: string): Promise<void> {
+    await this.users.enable(user, id)
+  }
 }

@@ -22,4 +22,8 @@ export class RoomsController {
   async change(user: CurrentUser, id: string, body: RoomBody): Promise<void> {
     await this.rooms.change(user, id, body)
   }
+
+  async remove(user: CurrentUser, id: string): Promise<void> {
+    await this.rooms.remove(user, id)
+  }
 }

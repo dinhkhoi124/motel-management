@@ -234,6 +234,27 @@ export class InvoicesService {
     return { unpaid, credit, returned: credit - moved }
   }
 
+  /** Gives back what a tenant paid too much after they left. `amount` is not more than their credit. */
+  async refund(tx: EntityManager, by: CurrentUser, leaseId: string, amount: number): Promise<void> {
+    const { propertyId, userId } = by
+    const bills = await this.repository.ofLeases(propertyId, [leaseId], tx)
+    const ids = bills.map(({ id }) => id)
+    const paid = await this.payments.paid(propertyId, ids, tx)
+    const moved = await this.payments.paid(propertyId, ids, tx, 'offset')
+    let rest = amount
+    for (const { id, total } of bills.reverse()) {
+      // A total below zero was settled with the deposit and older debts. Only money that arrived goes back here.
+      const received = (paid.get(id) ?? 0) - (total < 0 ? (moved.get(id) ?? 0) : total)
+      const extra = Math.min(received, rest)
+      if (extra <= 0) continue
+      const payment = { propertyId, invoiceId: id, amount: -extra, method: 'refund' as const }
+      await this.payments.add(tx, { ...payment, paidOn: today(), createdBy: userId })
+      await this.audit.record(tx, by, 'payment.refund', id)
+      rest -= extra
+    }
+    if (rest > 0) throw new Error(`Lease ${leaseId} has less credit than it gets back`)
+  }
+
   /** Takes back what a move-out did. Its bills end with its reading, or were made in the same moment. */
   async undoMoveOut(
     tx: EntityManager,
@@ -322,10 +343,19 @@ export class InvoicesService {
       if (payment.invoiceId !== id) throw new NotFoundException({ code: 'not_found' })
       if (payment.method === 'deposit' || payment.method === 'offset')
         throw new ConflictException({ code: 'deposit_payment' })
+      // What went back would otherwise look like a debt of the tenant.
+      if (payment.method !== 'refund' && (await this.hasRefund(tx, invoice)))
+        throw new ConflictException({ code: 'refunded' })
       // The next bill has already used what was paid too much.
       if ((await this.creditOf(tx, invoice)) < 0) throw new ConflictException({ code: 'credit_used' })
       await this.audit.record(tx, by, 'payment.undo', id)
     })
+  }
+
+  private async hasRefund(tx: EntityManager, { propertyId, leaseId }: Invoice): Promise<boolean> {
+    const ids = (await this.repository.ofLeases(propertyId, [leaseId], tx)).map(({ id }) => id)
+    const refunds = await this.payments.paid(propertyId, ids, tx, 'refund')
+    return [...refunds.values()].some((amount) => amount < 0)
   }
 
   private async creditOf(tx: EntityManager, { propertyId, leaseId }: Invoice): Promise<number> {

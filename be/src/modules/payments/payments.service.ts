@@ -8,11 +8,16 @@ import { type NewPayment, PaymentsRepository } from './payments.repository'
 export class PaymentsService {
   constructor(private readonly repository: PaymentsRepository) {}
 
-  /** What was received for each bill, less what was taken back. */
-  async paid(propertyId: string, invoiceIds: string[], tx?: EntityManager): Promise<Map<string, number>> {
+  /** What was received for each bill, less what was taken back. With `only`, what came in this way. */
+  async paid(
+    propertyId: string,
+    invoiceIds: string[],
+    tx?: EntityManager,
+    only?: Payment['method'],
+  ): Promise<Map<string, number>> {
     const sums = new Map(invoiceIds.map((id) => [id, 0]))
-    for (const { invoiceId, amount } of await this.repository.ofInvoices(propertyId, invoiceIds, tx))
-      sums.set(invoiceId, (sums.get(invoiceId) ?? 0) + amount)
+    for (const { invoiceId, amount, method } of await this.repository.ofInvoices(propertyId, invoiceIds, tx))
+      if (!only || method === only) sums.set(invoiceId, (sums.get(invoiceId) ?? 0) + amount)
     return sums
   }
 

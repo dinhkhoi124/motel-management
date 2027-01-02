@@ -71,6 +71,7 @@ export class UsersService {
             phone: user.phone,
             role,
             isMe: user.id === by.userId,
+            isDisabled: user.disabledAt !== null,
             hasTemporaryPassword: user.mustChangePassword,
             devices: sessions
               .filter((session) => session.userId === user.id)
@@ -117,6 +118,26 @@ export class UsersService {
     await this.repository.transaction(async (tx) => {
       await this.sessions.endOfUser(tx, userId)
       await this.audit.record(tx, by, 'user.sign_out', userId)
+    })
+  }
+
+  /** Keeps the account, because bills and the audit log name who did what. */
+  async disable(by: CurrentUser, userId: string): Promise<void> {
+    await this.refuseUnknown(by, userId)
+    // Nobody could open it again if the last support person locked themselves out.
+    if (userId === by.userId) throw new ConflictException({ code: 'own_account' })
+    await this.repository.transaction(async (tx) => {
+      await this.repository.setDisabled(tx, userId, new Date())
+      await this.sessions.endOfUser(tx, userId)
+      await this.audit.record(tx, by, 'user.disable', userId)
+    })
+  }
+
+  async enable(by: CurrentUser, userId: string): Promise<void> {
+    await this.refuseUnknown(by, userId)
+    await this.repository.transaction(async (tx) => {
+      await this.repository.setDisabled(tx, userId, null)
+      await this.audit.record(tx, by, 'user.enable', userId)
     })
   }
 

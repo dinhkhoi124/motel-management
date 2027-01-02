@@ -58,6 +58,35 @@ export class MoveOutsService {
     })
   }
 
+  /** Tenants who paid something after they had left and owed nothing any more. */
+  async refunds(propertyId: string, leaseId?: string, tx?: EntityManager) {
+    const moveOuts = await this.repository.all(propertyId, leaseId, tx)
+    const ids = moveOuts.map((moveOut) => moveOut.leaseId)
+    const bills = await this.invoices.ofLeases(propertyId, ids, tx)
+    const credits = await this.invoices.credits(propertyId, bills, tx)
+    return moveOuts
+      .map(({ leaseId, credit, lease }) => ({
+        leaseId,
+        room: lease?.room?.code ?? '',
+        name: lease?.tenant?.name ?? '',
+        phone: lease?.tenant?.phone ?? '',
+        // The rest was returned together with the deposit.
+        amount: (credits.get(leaseId) ?? 0) - credit,
+      }))
+      .filter(({ amount }) => amount > 0)
+  }
+
+  /** Records that the money went back. `amount` is what the person saw, so a second press changes nothing. */
+  async refund(by: CurrentUser, leaseId: string, amount: number): Promise<void> {
+    const { propertyId } = by
+    await this.repository.transaction(async (tx) => {
+      await this.leases.lockEnded(tx, propertyId, leaseId)
+      const [open] = await this.refunds(propertyId, leaseId, tx)
+      if (open?.amount !== amount) throw new ConflictException({ code: 'refund_changed' })
+      await this.invoices.refund(tx, by, leaseId, amount)
+    })
+  }
+
   /** The last tenant who left the room. */
   async ofRoom(propertyId: string, roomId: string) {
     const last = await this.repository.lastOfRoom(propertyId, roomId)

@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import type { EntityManager } from 'typeorm'
 import type { Room } from '../../database/entities/room.entity'
-import { isDuplicate } from '../../database/errors'
+import { isDuplicate, isReferenced } from '../../database/errors'
 import { today } from '../../dates'
 import { AuditService } from '../audit/audit.service'
 import type { CurrentUser } from '../auth/current-user'
@@ -89,6 +89,22 @@ export class RoomsService {
         await this.meters.correctInitial(tx, by.propertyId, id, { electricity, water })
       await this.audit.record(tx, by, 'room.change', id)
     })
+  }
+
+  /** For a room that was added by mistake. One that was ever let stays, because its bills need it. */
+  async remove(by: CurrentUser, id: string): Promise<void> {
+    const { propertyId } = by
+    try {
+      await this.repository.transaction(async (tx) => {
+        await this.lock(tx, propertyId, id)
+        await this.meters.removeInitial(tx, propertyId, id)
+        await this.repository.remove(tx, propertyId, id)
+        await this.audit.record(tx, by, 'room.remove', id)
+      })
+    } catch (error) {
+      if (isReferenced(error)) throw new ConflictException({ code: 'room_used' })
+      throw error
+    }
   }
 
   private async refuseTaken<T>(saving: Promise<T>): Promise<T> {

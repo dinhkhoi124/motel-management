@@ -105,7 +105,7 @@ function PaidRows({ invoice: { paid, total, left } }: { invoice: Invoice }) {
         <dd className="font-semibold tabular-nums">{dong(paid)}</dd>
       </div>
       <div className="flex justify-between gap-4 pt-3 font-bold">
-        <dt>{left > 0 ? 'Còn lại' : 'Dư, trừ vào tháng sau'}</dt>
+        <dt>{left > 0 ? 'Còn lại' : 'Đóng dư'}</dt>
         <dd className="tabular-nums">{dong(Math.abs(total - paid))}</dd>
       </div>
     </>
@@ -131,6 +131,7 @@ function History({ invoice }: { invoice: Invoice }) {
                   transfer: 'Chuyển khoản',
                   deposit: 'Trừ tiền cọc',
                   offset: 'Bù trừ khi trả phòng',
+                  refund: 'Đã trả lại',
                 }[method]
               }
               <span className="block text-ink-soft text-small">{dateText(paidOn)}</span>
@@ -175,7 +176,7 @@ function useReload() {
   const queries = useQueryClient()
   return () =>
     Promise.all(
-      [['billing'], ['invoices'], ['prices'], ['bank'], ['overview']].map((queryKey) =>
+      [['billing'], ['invoices'], ['prices'], ['bank'], ['overview'], ['refunds']].map((queryKey) =>
         queries.invalidateQueries({ queryKey }),
       ),
     )
