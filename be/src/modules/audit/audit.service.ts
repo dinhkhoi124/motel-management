@@ -28,6 +28,7 @@ export type AuditAction =
   | 'transaction.assign'
   | 'transaction.ignore'
   | 'transaction.restore'
+  | 'tenant.forget_id_number'
   | 'user.add'
   | 'user.reset_password'
   | 'user.sign_out'
@@ -39,7 +40,7 @@ export class AuditService {
   /** In the transaction of the change, so that neither exists without the other. */
   async record(
     tx: EntityManager,
-    by: CurrentUser,
+    by: Pick<CurrentUser, 'propertyId'> & { userId: string | null },
     action: AuditAction,
     subjectId: string | null,
   ): Promise<void> {

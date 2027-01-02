@@ -12,6 +12,12 @@ Template:
 - **Trade-off:** …
 ```
 
+## 2027-01-02: ID numbers are deleted twelve months after the tenant left
+
+- **Decision:** the API checks once a day and deletes the encrypted number, its last four digits and the time of the consent. The audit log keeps that it happened, without a user.
+- **Reason:** the number is only needed to register a tenant who lives there, and what is not kept cannot leak.
+- **Trade-off:** the number cannot be brought back, also when a move-out is undone after a year. Backups still hold it until they expire.
+
 ## 2027-01-02: Rent in advance, everything else afterwards
 
 - **Decision:** the bill of a month holds the rent of that month, and electricity, water, trash and internet of the month before. It is due on the 5th, or five days after it is made when that is later. A new tenant gets a bill with the rent for the days that are left. Who leaves gets the rent for the other days back with the last bill, which is the one of the next month. This replaces "rent is paid after living" in "A bill never changes".

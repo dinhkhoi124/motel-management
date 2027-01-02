@@ -49,6 +49,7 @@ import { InvoicesService } from './modules/invoices/invoices.service'
 import { LeasesController } from './modules/leases/leases.controller'
 import { LeasesRepository } from './modules/leases/leases.repository'
 import { LeasesRoute } from './modules/leases/leases.route'
+import { LeasesSchedule } from './modules/leases/leases.schedule'
 import { LeasesService } from './modules/leases/leases.service'
 import { MetersRepository } from './modules/meters/meters.repository'
 import { MetersService } from './modules/meters/meters.service'
@@ -183,6 +184,7 @@ export class AppModule {
         InvoicesService,
         LeasesController,
         LeasesRepository,
+        LeasesSchedule,
         LeasesService,
         MetersRepository,
         MetersService,

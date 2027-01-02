@@ -4,6 +4,7 @@ import type { EntityManager } from 'typeorm'
 import { ENV, type Env } from '../../config/env'
 import type { ADDRESSES } from '../../database/entities/tenant.entity'
 import { fieldProblem } from '../../http/field-problem'
+import { AuditService } from '../audit/audit.service'
 import { decryptIdNumber, encryptIdNumber } from './id-number'
 import { TenantsRepository } from './tenants.repository'
 
@@ -20,6 +21,7 @@ export interface TenantValues {
 export class TenantsService {
   constructor(
     private readonly repository: TenantsRepository,
+    private readonly audit: AuditService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -43,6 +45,11 @@ export class TenantsService {
         decryptIdNumber(idNumberEncrypted, id, this.env.ID_NUMBER_KEY),
       ]),
     )
+  }
+
+  async forgetIdNumbers(tx: EntityManager, ids: string[]): Promise<void> {
+    for (const { id, propertyId } of await this.repository.forgetIdNumbers(tx, ids))
+      await this.audit.record(tx, { propertyId, userId: null }, 'tenant.forget_id_number', id)
   }
 
   /** Withdrawing the consent deletes the ID number. */
