@@ -1,10 +1,12 @@
-import { Controller, Get, Header, HttpCode, Post, Put } from '@nestjs/common'
+import { Controller, Delete, Get, Header, HttpCode, Post, Put } from '@nestjs/common'
 import { Id } from '../../http/id'
 import { ValidBody } from '../../http/valid-body'
 import { User } from '../auth/auth.decorators'
 import type { CurrentUser } from '../auth/current-user'
 import { LeasesController } from './leases.controller'
 import {
+  type ChargeBody,
+  chargeSchema,
   type LeaseBody,
   leaseSchema,
   type NewLeaseBody,
@@ -47,5 +49,16 @@ export class LeasesRoute {
   @HttpCode(204)
   renew(@User() user: CurrentUser, @Id() id: string, @ValidBody(renewalSchema) body: RenewalBody) {
     return this.controller.renew(user, id, body)
+  }
+
+  @Post(':id/charges')
+  addCharge(@User() user: CurrentUser, @Id() id: string, @ValidBody(chargeSchema) body: ChargeBody) {
+    return this.controller.addCharge(user, id, body)
+  }
+
+  @Delete(':id/charges/:chargeId')
+  @HttpCode(204)
+  removeCharge(@User() user: CurrentUser, @Id() id: string, @Id('chargeId') chargeId: string) {
+    return this.controller.removeCharge(user, id, chargeId)
   }
 }

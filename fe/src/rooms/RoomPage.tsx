@@ -13,6 +13,7 @@ import { List } from '../ui/List'
 import { Notice } from '../ui/Notice'
 import { LoadFailed, Loading, Page } from '../ui/Page'
 import { Tag } from '../ui/Tag'
+import { ChargesCard } from './ChargesCard'
 import { lastMoveOutQuery } from './move-outs'
 import { RenewDialog } from './RenewDialog'
 import { RoomDialog } from './RoomDialog'
@@ -38,7 +39,10 @@ export function RoomPage() {
     >
       <div className="flex flex-col gap-5">
         {lease ? (
-          <LeaseCard lease={lease} onOpen={setOpen} />
+          <>
+            <LeaseCard lease={lease} onOpen={setOpen} />
+            <ChargesCard room={room} lease={lease} />
+          </>
         ) : (
           <>
             <Card>

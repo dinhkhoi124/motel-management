@@ -104,7 +104,7 @@ ${copyRow('Số tài khoản', account)}${copyRow('Số tiền', dong(amount), S
 }
 
 /** Everything but the rent is for the month before, and the tenant should see that. */
-const USED = ['refund', 'electricity', 'water', 'trash', 'internet']
+const USED = ['refund', 'electricity', 'water', 'trash', 'internet', 'service']
 
 const NAMES = {
   rent: 'Tiền phòng',
@@ -113,6 +113,7 @@ const NAMES = {
   water: 'Nước',
   trash: 'Rác',
   internet: 'Wifi',
+  service: 'Dịch vụ',
   other: 'Khác',
   rounding: 'Làm tròn',
   credit: 'Trừ tiền đóng dư',
@@ -132,7 +133,7 @@ function details({ month, lines, total, paid, older, due }: TenantBill): string 
       detail = from === null || to === null ? used : `Số ${number(from)} → ${number(to)}, ${used}`
     }
     const of = USED.includes(kind) ? addMonths(month, -1) : kind === 'rent' ? month : null
-    return row(label ?? [NAMES[kind], of && shortMonth(of)].filter(Boolean).join(' '), detail, amount)
+    return row([label ?? NAMES[kind], of && shortMonth(of)].filter(Boolean).join(' '), detail, amount)
   })
   const debts = older.map(({ month, left }) => row(`Còn thiếu ${monthName(month)}`, null, left))
   const received = paid > 0 && total > 0 ? [row('Đã đóng', null, -Math.min(paid, total))] : []

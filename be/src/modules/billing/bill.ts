@@ -8,6 +8,8 @@ export type LineKind =
   | 'water'
   | 'trash'
   | 'internet'
+  /** An amount that only this tenant pays every month, such as parking. */
+  | 'service'
   | 'other'
   | 'rounding'
   | 'credit'
@@ -36,6 +38,7 @@ export interface Meters {
 /** What was used in the month before. */
 export interface Usage {
   prices: { electricity: number; water: number; trash: number; internet: number }
+  charges: { label: string; amount: number }[]
   from: Meters
   /** `…Used` is what was used when a meter was replaced, because the numbers then say nothing. */
   to: Meters & { electricityUsed: number | null; waterUsed: number | null }
@@ -71,12 +74,13 @@ export function calculateBill({ usage, credit, ...lease }: BillInput): Bill {
   const { month, startedOn, endedOn } = lease
   const lines = livedIn(month, startedOn, endedOn) ? [rentLine(lease)] : []
   if (usage) {
-    const { prices, from, to } = usage
+    const { prices, charges, from, to } = usage
     lines.push(
       meterLine('electricity', from.electricity, to.electricity, to.electricityUsed, prices.electricity),
       meterLine('water', from.water, to.water, to.waterUsed, prices.water),
       line({ kind: 'trash', amount: prices.trash }),
       line({ kind: 'internet', amount: prices.internet }),
+      ...charges.map(({ label, amount }) => line({ kind: 'service', label, amount })),
     )
   }
   return totalUp([...lines, ...refundLines(lease)], credit)

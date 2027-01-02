@@ -68,6 +68,7 @@ const NAMES: Record<Line['kind'], string> = {
   water: 'Nước',
   trash: 'Rác',
   internet: 'Wifi',
+  service: 'Dịch vụ',
   other: 'Khác',
   rounding: 'Làm tròn',
   credit: 'Trừ tiền đóng dư',
@@ -75,10 +76,10 @@ const NAMES: Record<Line['kind'], string> = {
 
 /** With the month, because a bill holds the rent of one month and the meters of the other. */
 export function lineName({ kind, label }: Line, billMonth: string): string {
-  if (label) return label
-  if (kind === 'rent') return `${NAMES.rent} ${shortMonth(billMonth)}`
-  const isUsed = ['refund', 'electricity', 'water', 'trash', 'internet'].includes(kind)
-  return isUsed ? `${NAMES[kind]} ${shortMonth(usedMonth(billMonth))}` : NAMES[kind]
+  const name = label ?? NAMES[kind]
+  if (kind === 'rent') return `${name} ${shortMonth(billMonth)}`
+  const isUsed = ['refund', 'electricity', 'water', 'trash', 'internet', 'service'].includes(kind)
+  return isUsed ? `${name} ${shortMonth(usedMonth(billMonth))}` : name
 }
 
 /** How the amount came about, such as 1.240 → 1.326, 86 kWh × 3.500đ. */

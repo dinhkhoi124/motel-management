@@ -60,6 +60,7 @@ export class LeasesService {
         rent: now.rent,
         // A renewal that has not begun yet may have another rent.
         nextRent: last.rent === now.rent ? null : { from: last.startsOn, rent: last.rent },
+        charges: lease.charges.map(({ id, label, amount }) => ({ id, label, amount })),
       }
     })
   }
@@ -159,6 +160,30 @@ export class LeasesService {
         ...values,
       })
       await this.audit.record(tx, by, 'lease.renew', id)
+    })
+  }
+
+  /** What the tenant pays every month besides the prices for everybody. It counts from the next bill on. */
+  async addCharge(by: CurrentUser, id: string, values: { label: string; amount: number }): Promise<string> {
+    return this.repository.transaction(async (tx) => {
+      await this.lockRunning(tx, by.propertyId, id)
+      try {
+        const charge = { propertyId: by.propertyId, leaseId: id, ...values }
+        const chargeId = await this.repository.insertCharge(tx, charge)
+        await this.audit.record(tx, by, 'lease.charge_add', id)
+        return chargeId
+      } catch (error) {
+        if (isDuplicate(error, 'lease_charges_label_key')) throw fieldProblem('label', 'charge_repeated')
+        throw error
+      }
+    })
+  }
+
+  async removeCharge(by: CurrentUser, id: string, chargeId: string): Promise<void> {
+    await this.withLease(by, id, async (tx) => {
+      if (!(await this.repository.deleteCharge(tx, by.propertyId, id, chargeId)))
+        throw new NotFoundException({ code: 'not_found' })
+      await this.audit.record(tx, by, 'lease.charge_remove', id)
     })
   }
 

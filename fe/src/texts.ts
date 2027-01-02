@@ -20,6 +20,7 @@ const FIELD_TEXTS: Record<string, string> = {
   before_last_tenant: 'Người thuê trước chưa dọn đi vào ngày này',
   before_start: 'Phải sau ngày vào',
   below_last: 'Nhỏ hơn số lần trước',
+  charge_repeated: 'Phòng này đã có khoản mang tên này',
   consent_required: 'Cần người thuê đồng ý trước khi lưu',
   date: 'Xem lại năm',
   id_number: 'Số CCCD gồm 12 số',
