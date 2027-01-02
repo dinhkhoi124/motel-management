@@ -32,10 +32,11 @@ export class MoveOutsRepository {
     await tx.insert(MoveOut, values)
   }
 
-  /** Returns false when there is nothing to undo. */
-  async markUndone(tx: EntityManager, propertyId: string, leaseId: string): Promise<boolean> {
-    const where = { propertyId, leaseId, undoneAt: IsNull() }
-    return (await tx.update(MoveOut, where, { undoneAt: new Date() })).affected === 1
+  /** Returns null when there is nothing to undo. */
+  async markUndone(tx: EntityManager, propertyId: string, leaseId: string): Promise<MoveOut | null> {
+    const moveOut = await tx.findOneBy(MoveOut, { propertyId, leaseId, undoneAt: IsNull() })
+    if (moveOut) await tx.update(MoveOut, moveOut.id, { undoneAt: new Date() })
+    return moveOut
   }
 
   lastOfRoom(propertyId: string, roomId: string): Promise<MoveOut | null> {

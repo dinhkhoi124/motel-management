@@ -1,6 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import type { DataSource } from 'typeorm'
-import { addMonths, lastDay, today } from '../src/dates'
+import { addDays, addMonths, lastDay, today } from '../src/dates'
 import { highUsage } from '../src/modules/billing/usage'
 import {
   invoice as invoiceFor,
@@ -57,7 +57,7 @@ test('from the meters to the bill, and on to the next month', async () => {
     room: code,
     name: 'Nguyễn Văn Thử',
     month: m2,
-    dueOn: `${m1}-05`,
+    dueOn: addDays(today(), 5),
     total: 2_986_000,
     voidedAt: null,
     lines: [
@@ -126,25 +126,39 @@ test('a lower number makes no bill, and a replaced meter asks what was used', as
   expect((await row(m1, leaseId)).from).toEqual({ electricity: 12, water: 55 })
 })
 
-test('each tenant of a month gets a bill, with the numbers from when they moved', async () => {
+test('who leaves and who comes each get a bill, with the numbers from when they moved', async () => {
   const { leaseId, roomId } = await letRoom(m1)
-  const { bills } = await end(leaseId, `${m1}-10`, 1030, 52)
+  const { bills } = await end(leaseId, `${m2}-10`, 1030, 52)
   const before = await row(m1, leaseId)
-  expect(before).toMatchObject({ leftOn: `${m1}-10`, used: { electricity: 30, water: 2 } })
+  expect(before).toMatchObject({ leftOn: `${m2}-10`, used: { electricity: 30, water: 2 } })
   expect(before.invoice.total).toBe(bills[0].total)
-  expect(bills[0].lines[0]).toMatchObject({ kind: 'rent', quantity: 10 })
   expect((await save(m1, leaseId, numbers(1, 1)).expect(409)).body.code).toBe('already_billed')
   await agent.post(`/api/invoices/${before.invoice.id}/void`).expect(204)
   expect((await save(m1, leaseId, numbers(1, 1)).expect(409)).body.code).toBe('moved_out')
   await create(m1, { leaseId, total: before.invoice.total }).expect(201)
 
   const lease = { roomId, name: 'Trần Thị Mẫu', phone: '0900000222', address: 'chị', occupants: 1 }
-  const dates = { startedOn: `${m1}-20`, readOn: `${m1}-20`, endsOn: '2030-01-01' }
+  const dates = { startedOn: `${m2}-20`, readOn: `${m2}-20`, endsOn: '2059-01-01' }
   const values = { ...lease, ...dates, rent: 2_600_000, deposit: 0, electricity: 1031, water: 52 }
   const newId = (await agent.post('/api/leases').send(values).expect(201)).body.id
-  expect((await row(m1, newId)).from).toEqual({ electricity: 1031, water: 52 })
-  const id = await bill(m1, newId, 1040, 53)
-  expect((await invoice(id)).lines[0]).toMatchObject({ quantity: Number(lastDay(m1).slice(8)) - 19 })
+  // The rent for the days of arrival, at once and without any numbers.
+  const arrival = await row(m2, newId)
+  expect(arrival).toMatchObject({ isNew: true, used: { electricity: 0, water: 0 }, high: [] })
+  const days = Number(lastDay(m2).slice(8)) - 19
+  expect(arrival.bill.lines[0]).toMatchObject({ kind: 'rent', quantity: days })
+  expect(arrival.bill.lines.filter(({ kind }: { kind: string }) => kind !== 'rounding')).toHaveLength(1)
+  expect((await save(m2, newId, numbers(1, 1)).expect(409)).body.code).toBe('nothing_used')
+  await create(m2, { leaseId: newId, total: arrival.bill.total }).expect(201)
+  const { id } = (await row(m2, newId)).invoice
+  await agent.post(`/api/invoices/${id}/void`).expect(204)
+  await create(m2, { leaseId: newId, total: arrival.bill.total }).expect(201)
+
+  expect(await row(m1, newId)).toMatchObject({ isNew: false, from: { electricity: 1031, water: 52 } })
+  const next = (await invoice(await bill(m1, newId, 1040, 53))).lines
+  expect(next.slice(0, 2)).toMatchObject([
+    { kind: 'rent', quantity: null, amount: 2_600_000 },
+    { kind: 'electricity', quantity: 9 },
+  ])
 })
 
 test('a discount makes a new bill and keeps the old one', async () => {
@@ -194,7 +208,7 @@ test('the total of every bill equals its lines', async () => {
 
 test('the prices of a month with bills are closed', async () => {
   await letRoom(m1).then(({ leaseId }) => bill(m1, leaseId, 1001, 51))
-  expect((await agent.get('/api/prices').expect(200)).body.months).not.toContain(m1)
+  expect((await agent.get('/api/prices').expect(200)).body.months).toEqual([m1, addMonths(m1, 1)])
 })
 
 test('another property sees and changes nothing', async () => {
@@ -209,7 +223,7 @@ test('another property sees and changes nothing', async () => {
   await stranger.put(`/api/billing/${m1}/readings/${leaseId}`).send(numbers(1, 1)).expect(404)
   const bills = [{ leaseId, total: 1 }]
   await stranger.post(`/api/billing/${m1}/invoices`).send({ bills }).expect(404)
-  for (const month of ['2027-13', 'x', addMonths(today().slice(0, 7), 1)])
+  for (const month of ['2027-13', 'x', addMonths(today().slice(0, 7), 2)])
     await agent.get(`/api/billing/${month}`).expect(404)
 })
 

@@ -12,6 +12,12 @@ Template:
 - **Trade-off:** …
 ```
 
+## 2027-01-02: Rent in advance, everything else afterwards
+
+- **Decision:** the bill of a month holds the rent of that month, and electricity, water, trash and internet of the month before. It is due on the 5th, or five days after it is made when that is later. A new tenant gets a bill with the rent for the days that are left. Who leaves gets the rent for the other days back with the last bill, which is the one of the next month. This replaces "rent is paid after living" in "A bill never changes".
+- **Reason:** the owner collects this way, and tenants know it from other houses.
+- **Trade-off:** the last bill can be below zero. Money that goes back pays older debts first, with two entries of the kind `offset` that add up to zero. Income and use in the overview count by the month of the bill, so the use shown for a month is the use of the month before.
+
 ## 2027-01-02: The AI copies numbers and never works them out
 
 - **Decision:** the API works out every number, also each difference, and the AI gets them as finished texts. An answer with another number, or without the amount to pay, is thrown away for the template. Links are a placeholder that the web app fills in.

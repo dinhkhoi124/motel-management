@@ -1,7 +1,16 @@
-import { daysIn, firstDay, lastDay } from '../../dates'
+import { addMonths, daysIn, firstDay, lastDay } from '../../dates'
 
 export type LineKind =
-  'rent' | 'electricity' | 'water' | 'trash' | 'internet' | 'other' | 'rounding' | 'credit'
+  | 'rent'
+  /** Rent that was paid for days after the tenant left. */
+  | 'refund'
+  | 'electricity'
+  | 'water'
+  | 'trash'
+  | 'internet'
+  | 'other'
+  | 'rounding'
+  | 'credit'
 
 /** One line of a bill, with everything that is needed to explain its amount. */
 export interface Line {
@@ -24,6 +33,14 @@ export interface Meters {
   water: number
 }
 
+/** What was used in the month before. */
+export interface Usage {
+  prices: { electricity: number; water: number; trash: number; internet: number }
+  from: Meters
+  /** `…Used` is what was used when a meter was replaced, because the numbers then say nothing. */
+  to: Meters & { electricityUsed: number | null; waterUsed: number | null }
+}
+
 export interface BillInput {
   /** 2027-01 */
   month: string
@@ -31,10 +48,10 @@ export interface BillInput {
   endedOn: string | null
   /** In the order of their start. */
   terms: { startsOn: string; rent: number }[]
-  prices: { electricity: number; water: number; trash: number; internet: number }
-  from: Meters
-  /** `…Used` is what was used when a meter was replaced, because the numbers then say nothing. */
-  to: Meters & { electricityUsed: number | null; waterUsed: number | null }
+  /** Empty for the first bill of a new tenant, who has used nothing yet. */
+  usage: Usage | null
+  /** The rent on the bill of the month before. */
+  rentBefore: number
   /** What the tenant paid too much before. */
   credit: number
 }
@@ -46,25 +63,23 @@ export interface Bill {
 
 const ROUND_TO = 1000
 
-/** What a tenant owes for a month. Whole VND only, and the same input always gives the same bill. */
-export function calculateBill({
-  month,
-  startedOn,
-  endedOn,
-  terms,
-  prices,
-  from,
-  to,
-  credit,
-}: BillInput): Bill {
-  const lines = [
-    rentLine(month, startedOn, endedOn, terms),
-    meterLine('electricity', from.electricity, to.electricity, to.electricityUsed, prices.electricity),
-    meterLine('water', from.water, to.water, to.waterUsed, prices.water),
-    line({ kind: 'trash', amount: prices.trash }),
-    line({ kind: 'internet', amount: prices.internet }),
-  ]
-  return totalUp(lines, credit)
+/**
+ * What a tenant owes: the rent of the month in advance, and what was used in the month before. Whole VND only, and
+ * the same input always gives the same bill.
+ */
+export function calculateBill({ usage, credit, ...lease }: BillInput): Bill {
+  const { month, startedOn, endedOn } = lease
+  const lines = livedIn(month, startedOn, endedOn) ? [rentLine(lease)] : []
+  if (usage) {
+    const { prices, from, to } = usage
+    lines.push(
+      meterLine('electricity', from.electricity, to.electricity, to.electricityUsed, prices.electricity),
+      meterLine('water', from.water, to.water, to.waterUsed, prices.water),
+      line({ kind: 'trash', amount: prices.trash }),
+      line({ kind: 'internet', amount: prices.internet }),
+    )
+  }
+  return totalUp([...lines, ...refundLines(lease)], credit)
 }
 
 /**
@@ -102,8 +117,9 @@ export const line = (values: Partial<Line> & Pick<Line, 'kind' | 'amount'>): Lin
 export const livedIn = (month: string, startedOn: string, endedOn: string | null) =>
   startedOn <= lastDay(month) && (endedOn === null || endedOn >= firstDay(month))
 
-function rentLine(month: string, startedOn: string, endedOn: string | null, terms: BillInput['terms']): Line {
-  if (!livedIn(month, startedOn, endedOn)) throw new Error('The lease does not touch this month')
+type LeaseMonth = Pick<BillInput, 'month' | 'startedOn' | 'endedOn' | 'terms'>
+
+export function rentLine({ month, startedOn, endedOn, terms }: LeaseMonth): Line {
   const first = startedOn > firstDay(month) ? startedOn : firstDay(month)
   const last = endedOn && endedOn < lastDay(month) ? endedOn : lastDay(month)
   // A new rent in the middle of a month counts from the next one.
@@ -115,6 +131,18 @@ function rentLine(month: string, startedOn: string, endedOn: string | null, term
   if (days === outOf) return line({ kind: 'rent', amount: term.rent })
   const amount = divide(term.rent * days, outOf)
   return line({ kind: 'rent', quantity: days, outOf, unitPrice: term.rent, amount })
+}
+
+/** The rent is paid at the beginning of the month, so whoever leaves before its end gets the other days back. */
+function refundLines({ rentBefore, ...lease }: LeaseMonth & { rentBefore: number }): Line[] {
+  const { startedOn, endedOn } = lease
+  const month = addMonths(lease.month, -1)
+  if (!endedOn?.startsWith(month) || !livedIn(month, startedOn, endedOn)) return []
+  const { amount, unitPrice } = rentLine({ ...lease, month })
+  if (rentBefore <= amount) return []
+  const outOf = daysIn(month)
+  const quantity = outOf - Number(endedOn.slice(8))
+  return [line({ kind: 'refund', quantity, outOf, unitPrice, amount: amount - rentBefore })]
 }
 
 function meterLine(

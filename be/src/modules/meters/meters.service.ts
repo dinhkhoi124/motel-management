@@ -2,7 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common'
 import type { EntityManager } from 'typeorm'
 import type { MeterReading, ReadingKind } from '../../database/entities/meter-reading.entity'
 import type { ReadingDraft } from '../../database/entities/reading-draft.entity'
-import { firstDay, lastDay, today } from '../../dates'
+import { addMonths, firstDay, lastDay, today } from '../../dates'
 import { fieldProblem } from '../../http/field-problem'
 import type { CurrentUser } from '../auth/current-user'
 import { type DraftValues, MetersRepository, type NewReading } from './meters.repository'
@@ -113,7 +113,7 @@ export class MetersService {
     })
   }
 
-  /** Turns a complete draft into the reading that the next month starts from. */
+  /** Turns the complete draft of a bill into the reading that the next one starts from. */
   async finish(
     tx: EntityManager,
     { propertyId, roomId, leaseId }: Stay,
@@ -121,8 +121,8 @@ export class MetersService {
     draft: Pick<MeterReading, 'electricity' | 'water' | 'electricityUsed' | 'waterUsed'>,
   ): Promise<string> {
     const last = await this.latest(propertyId, roomId, tx)
-    // For January, a reading on 2 February counts as the end of January.
-    const now = [today(), lastDay(month)].sort()[0] ?? today()
+    // For the bill of February, a reading on 2 February counts as the end of January.
+    const now = [today(), lastDay(addMonths(month, -1))].sort()[0] ?? today()
     const readOn = last && last.readOn > now ? last.readOn : now
     const { electricity, water, electricityUsed, waterUsed } = draft
     const reading = { electricity, water, electricityUsed, waterUsed, readOn, kind: 'monthly' as const }

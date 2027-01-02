@@ -38,8 +38,8 @@ export const explainField = (code: string, missing?: string) =>
 const PROBLEMS: Record<string, string> = {
   bills_changed: 'Có phòng vừa đổi số hoặc đổi giá. Xem lại rồi tạo.',
   locked: 'Nhập sai nhiều lần. Chờ 15 phút rồi thử lại.',
-  deposit_payment: 'Khoản này trừ từ tiền cọc. Vào trang phòng để hoàn tác trả phòng.',
-  no_prices: 'Chưa có giá điện nước cho tháng này. Vào Cài đặt để nhập giá trước.',
+  deposit_payment: 'Khoản này được tính khi trả phòng. Vào trang phòng để hoàn tác trả phòng.',
+  no_prices: 'Chưa có giá điện nước cho tháng cần tính. Vào Cài đặt để nhập giá trước.',
   settlement_changed: 'Có khoản vừa đổi. Tính lại rồi xem số mới.',
   credit_used: 'Tiền dư đã trừ vào hóa đơn tháng sau. Hủy hóa đơn đó trước.',
   invoice_paid: 'Hóa đơn này đã có tiền vào. Hoàn tác khoản thu trước.',
@@ -47,6 +47,7 @@ const PROBLEMS: Record<string, string> = {
   transaction_changed: 'Khoản tiền này vừa được ghi, tải lại trang.',
   invoice_voided: 'Hóa đơn này vừa được thay bằng hóa đơn khác, tải lại trang.',
   later_billed: 'Phòng này đã có hóa đơn tháng sau. Hủy hóa đơn mới nhất trước.',
+  nothing_used: 'Người mới vào chưa có điện nước để tính.',
   nothing_owed: 'Hóa đơn này đã đóng đủ, tải lại trang.',
   nothing_to_tell: 'Chưa có hóa đơn để tóm tắt.',
   offline: 'Không có mạng. Kiểm tra Wi-Fi rồi thử lại.',

@@ -78,9 +78,9 @@ test('every figure equals a calculation that shares no code with it', async () =
   const change = { label: 'Giảm', amount: -100_000 }
   await agent.post(`/api/invoices/${bills[4]}/adjust`).send(change).expect(201)
   const leaving = await letRoom(agent, m1, { deposit: 2_500_000 })
-  await moveOut(agent, leaving.leaseId, { endedOn: `${m1}-10`, electricity: 1030, water: 52 })
+  await moveOut(agent, leaving.leaseId, { endedOn: `${m2}-10`, electricity: 1030, water: 52 })
   await spend(expense()).expect(204)
-  await spend(expense({ month: m2, category: 'electricity', amount: 700_000, kwh: 250 })).expect(204)
+  await spend(expense({ month: m3, category: 'electricity', amount: 700_000, kwh: 250 })).expect(204)
 
   const [property] = await db.query('SELECT property_id FROM rooms WHERE code = $1', [rooms[0]?.code])
   const sumOf = async (sql: string, ...values: string[]): Promise<number> =>
@@ -92,11 +92,18 @@ test('every figure equals a calculation that shares no code with it', async () =
          SELECT id FROM invoices WHERE property_id = $1 AND month = $2 AND voided_at IS NULL)`,
       day,
     )
-    const received = await sumOf(
+    // What went back to a tenant who left counts with their last bill.
+    const returned = await sumOf(
+      `SELECT COALESCE(SUM(credit), 0) AS sum FROM move_outs JOIN leases ON leases.id = lease_id
+        WHERE move_outs.property_id = $1 AND to_char(ended_on, 'YYYY-MM') = $2`,
+      addMonths(month, -1),
+    )
+    const paid = await sumOf(
       `SELECT COALESCE(SUM(amount), 0) AS sum FROM payments
         WHERE invoice_id IN (SELECT id FROM invoices WHERE property_id = $1 AND month = $2)`,
       day,
     )
+    const received = paid - returned
     const spent = await sumOf(
       'SELECT COALESCE(SUM(amount), 0) AS sum FROM expenses WHERE property_id = $1 AND month = $2 AND voided_at IS NULL',
       day,
@@ -133,7 +140,8 @@ test('a year equals its months and its quarters, and days count what moved on th
   const received = (await Promise.all([m3, m2, m1].map(view))).reduce((sum, one) => sum + one.received, 0)
   const now = today()
   expect(await view(`${now}_${now}`)).toMatchObject({ received, kind: 'days', previous: null })
-  expect((await view()).period).toBe(m1)
+  // The bills of this month were not sent, and nobody has paid one.
+  expect((await view()).period).toBe(m2)
   await agent.get(`/api/overview/${addMonths(now.slice(0, 7), 1)}`).expect(404)
   await agent.get('/api/overview/2026-99').expect(404)
 })
@@ -142,7 +150,7 @@ test('the price of electricity next to that of the company', async () => {
   const { electricity } = (await agent.get('/api/expenses/electricity').expect(200)).body
   const { electricity: kwh } = await view(m2)
   expect(electricity).toEqual({
-    ...{ month: m2, amount: 700_000, kwh: 250, average: 2800, price: 3500 },
+    ...{ month: m3, amount: 700_000, kwh: 250, average: 2800, price: 3500 },
     sold: { kwh, amount: kwh * 3500 },
   })
 })

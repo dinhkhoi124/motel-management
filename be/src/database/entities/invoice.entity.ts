@@ -14,7 +14,10 @@ import { InvoiceLine } from './invoice-line.entity'
 import { Lease } from './lease.entity'
 import { MeterReading } from './meter-reading.entity'
 
-/** The bill of a lease for a month. It never changes: a correction voids it and adds another. */
+/**
+ * The bill of a lease for a month: the rent of that month, and everything else of the month before. It never
+ * changes: a correction voids it and adds another.
+ */
 @Entity('invoices')
 @Unique('invoices_property_id_key', ['propertyId', 'id'])
 @Unique('invoices_replaces_key', ['replacesId'])
@@ -23,7 +26,6 @@ import { MeterReading } from './meter-reading.entity'
 @Index('invoices_lease_month_key', ['leaseId', 'month'], { unique: true, where: '(voided_at IS NULL)' })
 @Index('invoices_property_month_idx', ['propertyId', 'month'])
 @Check('invoices_month_check', 'EXTRACT(day FROM month) = 1')
-@Check('invoices_total_check', 'total >= 0')
 @Check('invoices_void_check', '(voided_at IS NULL) = (reading_id IS NOT NULL)')
 export class Invoice {
   @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'invoices_pkey' })
@@ -45,6 +47,7 @@ export class Invoice {
   @Column('date', { name: 'due_on' })
   dueOn: string
 
+  /** Below zero when a tenant who leaves gets rent back. */
   @Column('integer')
   total: number
 

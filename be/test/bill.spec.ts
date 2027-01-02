@@ -1,15 +1,27 @@
-import { type BillInput, calculateBill, line, livedIn, totalUp } from '../src/modules/billing/bill'
+import {
+  type BillInput,
+  calculateBill,
+  line,
+  livedIn,
+  totalUp,
+  type Usage,
+} from '../src/modules/billing/bill'
 
 // The expected amounts were calculated by hand.
 
+const usage = (change: Partial<Usage> = {}): Usage => ({
+  prices: { electricity: 3500, water: 15_000, trash: 30_000, internet: 50_000 },
+  from: { electricity: 1240, water: 80 },
+  to: { electricity: 1326, water: 87, electricityUsed: null, waterUsed: null },
+  ...change,
+})
 const input = (change: Partial<BillInput> = {}): BillInput => ({
   month: '2026-12',
   startedOn: '2026-01-10',
   endedOn: null,
   terms: [{ startsOn: '2026-01-10', rent: 2_500_000 }],
-  prices: { electricity: 3500, water: 15_000, trash: 30_000, internet: 50_000 },
-  from: { electricity: 1240, water: 80 },
-  to: { electricity: 1326, water: 87, electricityUsed: null, waterUsed: null },
+  usage: usage(),
+  rentBefore: 2_500_000,
   credit: 0,
   ...change,
 })
@@ -32,16 +44,34 @@ test('a full month', () => {
   })
 })
 
-test('moving in during the month pays by the day, the day of arrival included', () => {
-  expect(amounts({ startedOn: '2026-12-16' })).toEqual([
+test('the first bill holds the rent by the day, the day of arrival included, and nothing else', () => {
+  expect(amounts({ startedOn: '2026-12-16', usage: null, rentBefore: 0 })).toEqual([
     'rent 1290323',
+    'rounding -323',
+    'total 1290000',
+  ])
+})
+
+test('the last bill holds what was used, and the rent for the days after the tenant left', () => {
+  const left = { month: '2027-01', endedOn: '2026-12-10' }
+  expect(amounts(left)).toEqual([
     'electricity 301000',
     'water 105000',
     'trash 30000',
     'internet 50000',
-    'rounding -323',
-    'total 1776000',
+    'refund -1693548',
+    'rounding -452',
+    'total -1208000',
   ])
+  const { lines } = calculateBill(input(left))
+  expect(lines[4]).toMatchObject({ quantity: 21, outOf: 31, unitPrice: 2_500_000 })
+  // The whole month was lived in, or its bill knew already that the tenant would leave.
+  expect(amounts({ ...left, endedOn: '2026-12-31' }).at(-1)).toBe('total 486000')
+  expect(amounts({ ...left, rentBefore: 806_452 }).at(-1)).toBe('total 486000')
+  expect(amounts({ ...left, rentBefore: 0 }).at(-1)).toBe('total 486000')
+  // Arrived and left in one month: paid from the 5th on, and lived there until the 10th.
+  const short = { ...left, startedOn: '2026-12-05', rentBefore: 2_177_419 }
+  expect(amounts(short)).toContain('refund -1693548')
 })
 
 test.each([
@@ -70,7 +100,7 @@ test('a new rent counts from the first full month of the new term', () => {
 
 test('a replaced meter is billed by what was used', () => {
   const to = { electricity: 12, water: 87, electricityUsed: 90, waterUsed: null }
-  const { lines } = calculateBill(input({ to }))
+  const { lines } = calculateBill(input({ usage: usage({ to }) }))
   expect(lines[1]).toEqual(line({ kind: 'electricity', quantity: 90, unitPrice: 3500, amount: 315_000 }))
   expect(lines[2]?.amount).toBe(105_000)
 })
@@ -78,11 +108,9 @@ test('a replaced meter is billed by what was used', () => {
 test('nothing used and no fee leaves no line', () => {
   const same = { electricity: 1240, water: 80 }
   const prices = { electricity: 3500, water: 15_000, trash: 30_000, internet: 0 }
-  expect(amounts({ to: { ...same, electricityUsed: null, waterUsed: null }, prices })).toEqual([
-    'rent 2500000',
-    'trash 30000',
-    'total 2530000',
-  ])
+  expect(
+    amounts({ usage: usage({ to: { ...same, electricityUsed: null, waterUsed: null }, prices }) }),
+  ).toEqual(['rent 2500000', 'trash 30000', 'total 2530000'])
 })
 
 test('rounds to the nearest thousand, halves up, and only once', () => {
@@ -102,10 +130,8 @@ test('takes off what was paid too much, never more than the bill', () => {
 })
 
 test('refuses what it cannot calculate', () => {
-  expect(() =>
-    amounts({ to: { electricity: 1239, water: 87, electricityUsed: null, waterUsed: null } }),
-  ).toThrow()
-  expect(() => amounts({ startedOn: '2027-01-01' })).toThrow()
+  const to = { electricity: 1239, water: 87, electricityUsed: null, waterUsed: null }
+  expect(() => amounts({ usage: usage({ to }) })).toThrow()
   expect(() => amounts({ terms: [] })).toThrow()
   expect(livedIn('2026-12', '2026-01-01', '2026-11-30')).toBe(false)
   expect(livedIn('2026-12', '2026-01-01', '2026-12-01')).toBe(true)

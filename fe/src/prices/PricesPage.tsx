@@ -107,7 +107,10 @@ function PricesForm(props: {
             />
           ))}
         </div>
-        <p className="mb-4 text-ink-soft text-small">Các tháng trước đó giữ nguyên giá cũ.</p>
+        <p className="mb-4 text-ink-soft text-small">
+          Giá của tháng nào tính cho điện nước dùng trong tháng đó, thu cùng hóa đơn tháng sau. Các tháng
+          trước giữ nguyên giá cũ.
+        </p>
         <Button type="submit" look="primary" className="w-full" busy={form.busy}>
           Lưu giá
         </Button>

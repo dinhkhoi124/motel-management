@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import type { EntityManager } from 'typeorm'
 import type { Invoice } from '../../database/entities/invoice.entity'
-import { addMonths, today } from '../../dates'
+import { addDays, addMonths, firstDay, today } from '../../dates'
 import { fieldProblem } from '../../http/field-problem'
 import { dateText, dong } from '../../texts'
 import { AuditService } from '../audit/audit.service'
@@ -16,8 +16,8 @@ import { SettingsService } from '../settings/settings.service'
 import { newCode } from './code'
 import { InvoicesRepository } from './invoices.repository'
 
-/** The day of the next month until which a bill is paid. */
-const DUE_DAY = '05'
+/** Bills are paid until the 5th. One that is made later, such as for a new tenant, gets as many days. */
+const DAYS_TO_PAY = 5
 
 @Injectable()
 export class InvoicesService {
@@ -34,9 +34,9 @@ export class InvoicesService {
     return this.summaries(propertyId, await this.repository.ofMonth(propertyId, `${month}-01`))
   }
 
-  /** What the tenants were charged for electricity in a month. */
+  /** What the tenants were charged for the electricity of a month, which is on the bills of the next one. */
   electricity(propertyId: string, month: string): Promise<{ kwh: number; amount: number }> {
-    return this.repository.electricity(propertyId, `${month}-01`)
+    return this.repository.electricity(propertyId, firstDay(addMonths(month, 1)))
   }
 
   async ofRoom(propertyId: string, roomId: string) {
@@ -151,9 +151,10 @@ export class InvoicesService {
     return this.repository.ofLeases(propertyId, leaseIds, tx)
   }
 
-  /** The newest month with a bill, such as 2027-01. */
-  async lastMonth(propertyId: string): Promise<string | null> {
-    return (await this.repository.lastMonth(propertyId))?.slice(0, 7) ?? null
+  /** The newest month whose prices are on a bill, such as 2027-01. */
+  async lastPricedMonth(propertyId: string): Promise<string | null> {
+    const last = await this.repository.lastMeteredMonth(propertyId)
+    return last && addMonths(last.slice(0, 7), -1)
   }
 
   async create(
@@ -163,8 +164,10 @@ export class InvoicesService {
     month: string,
     { lines, total }: Bill,
   ): Promise<string> {
-    const dueOn = `${addMonths(month, 1)}-${DUE_DAY}`
-    const values = { ...invoice, propertyId: by.propertyId, month: `${month}-01`, dueOn, total, ...keys() }
+    const now = today()
+    const usual = addDays(firstDay(month), DAYS_TO_PAY - 1)
+    const dueOn = now <= usual ? usual : addDays(now, DAYS_TO_PAY)
+    const values = { ...invoice, propertyId: by.propertyId, month: firstDay(month), dueOn, total, ...keys() }
     const id = await this.repository.insert(tx, values, lines)
     await this.audit.record(tx, by, 'invoice.create', id)
     return id
@@ -176,7 +179,7 @@ export class InvoicesService {
       await this.refusePaid(tx, invoice)
       const credit = (await this.creditOf(tx, invoice)) + creditIn(invoice)
       const { lines, total } = totalUp([...linesOf(invoice), line({ kind: 'other', ...change })], credit)
-      if (total < 0) throw fieldProblem('amount', 'above_total')
+      if (total < 0 && change.amount < 0) throw fieldProblem('amount', 'above_total')
       const { propertyId, leaseId, roomCode, month, dueOn, readingId } = invoice
       await this.repository.markVoid(tx, id)
       const same = { propertyId, leaseId, roomCode, month, dueOn, readingId }
@@ -202,29 +205,48 @@ export class InvoicesService {
     await this.audit.record(tx, by, 'invoice.void', invoice.id)
   }
 
-  /** Returns what was owed before, the oldest first, and what the tenant had paid too much. */
+  /**
+   * Returns what was owed before, the oldest first, and what the tenant had paid too much. `returned` is the part of
+   * it that no debt has used up.
+   */
   async payFromDeposit(tx: EntityManager, by: CurrentUser, leaseId: string, deposit: number) {
     const { propertyId, userId } = by
     const unpaid = await this.summaries(propertyId, await this.repository.unpaid(propertyId, leaseId, tx), tx)
+    const bills = await this.repository.ofLeases(propertyId, [leaseId], tx)
+    const credit = (await this.credits(propertyId, bills, tx)).get(leaseId) ?? 0
+    const pay = (invoiceId: string, amount: number, method: 'deposit' | 'offset') =>
+      this.payments.add(tx, { propertyId, invoiceId, amount, method, paidOn: today(), createdBy: userId })
+    // Rent that goes back pays debts first. Taking it from the last bill keeps the sum of the money the same.
+    const last = bills.at(-1)
+    let refund = Math.min(credit, Math.max(0, -(last?.total ?? 0)))
     let rest = deposit
+    let moved = 0
     for (const { id, left } of unpaid) {
-      const amount = Math.min(rest, left)
-      if (amount === 0) break
-      const payment = { propertyId, invoiceId: id, amount, method: 'deposit' as const }
-      await this.payments.add(tx, { ...payment, paidOn: today(), createdBy: userId })
+      const offset = Math.min(refund, left)
+      if (offset > 0) await pay(id, offset, 'offset')
+      refund -= offset
+      moved += offset
+      const amount = Math.min(rest, left - offset)
+      if (amount > 0) await pay(id, amount, 'deposit')
       rest -= amount
     }
-    const bills = await this.repository.ofLeases(propertyId, [leaseId], tx)
-    return { unpaid, credit: (await this.credits(propertyId, bills, tx)).get(leaseId) ?? 0 }
+    if (last && moved > 0) await pay(last.id, -moved, 'offset')
+    return { unpaid, credit, returned: credit - moved }
   }
 
-  /** Takes back what a move-out did. `readingId` marks the bills that it made. */
-  async undoMoveOut(tx: EntityManager, by: CurrentUser, leaseId: string, readingId: string): Promise<void> {
+  /** Takes back what a move-out did. Its bills end with its reading, or were made in the same moment. */
+  async undoMoveOut(
+    tx: EntityManager,
+    by: CurrentUser,
+    leaseId: string,
+    { readingId, madeAt }: { readingId: string; madeAt: Date },
+  ): Promise<void> {
     const bills = await this.repository.ofLeases(by.propertyId, [leaseId], tx)
     const ids = bills.map(({ id }) => id)
-    await this.payments.undoDeposit(tx, by.propertyId, ids, by.userId)
-    for (const bill of bills.filter((one) => one.readingId === readingId).reverse())
-      await this.voidIn(tx, by, bill)
+    await this.payments.undoMoveOut(tx, by.propertyId, ids, by.userId)
+    const isMine = (bill: Invoice) =>
+      bill.readingId === readingId || bill.createdAt.getTime() === madeAt.getTime()
+    for (const bill of bills.filter(isMine).reverse()) await this.voidIn(tx, by, bill)
   }
 
   async markSent(by: CurrentUser, id: string): Promise<void> {
@@ -298,7 +320,8 @@ export class InvoicesService {
     await this.withInvoice(by, id, async (tx, invoice) => {
       const payment = await this.payments.undo(tx, by.propertyId, paymentId, by.userId)
       if (payment.invoiceId !== id) throw new NotFoundException({ code: 'not_found' })
-      if (payment.method === 'deposit') throw new ConflictException({ code: 'deposit_payment' })
+      if (payment.method === 'deposit' || payment.method === 'offset')
+        throw new ConflictException({ code: 'deposit_payment' })
       // The next bill has already used what was paid too much.
       if ((await this.creditOf(tx, invoice)) < 0) throw new ConflictException({ code: 'credit_used' })
       await this.audit.record(tx, by, 'payment.undo', id)

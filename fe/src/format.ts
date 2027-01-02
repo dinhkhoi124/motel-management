@@ -49,3 +49,6 @@ export function addMonths(month: string, count: number): string {
 
 /** 2027-01 as Tháng 1/2027. */
 export const monthText = (month: string) => `Tháng ${Number(month.slice(5))}/${month.slice(0, 4)}`
+
+/** 2027-01 as tháng 1, next to something that shows the year. */
+export const shortMonth = (month: string) => `tháng ${Number(month.slice(5))}`

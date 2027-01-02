@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Put } from '@nestjs/common'
 import { Id } from '../../http/id'
-import { Month } from '../../http/month'
+import { BillMonth } from '../../http/month'
 import { ValidBody } from '../../http/valid-body'
 import { User } from '../auth/auth.decorators'
 import type { CurrentUser } from '../auth/current-user'
@@ -12,7 +12,7 @@ export class BillingRoute {
   constructor(private readonly controller: BillingController) {}
 
   @Get()
-  month(@User() user: CurrentUser, @Month() month: string) {
+  month(@User() user: CurrentUser, @BillMonth() month: string) {
     return this.controller.month(user, month)
   }
 
@@ -20,7 +20,7 @@ export class BillingRoute {
   @Put('readings/:leaseId')
   saveReading(
     @User() user: CurrentUser,
-    @Month() month: string,
+    @BillMonth() month: string,
     @Id('leaseId') leaseId: string,
     @ValidBody(readingSchema) body: ReadingBody,
   ) {
@@ -30,7 +30,7 @@ export class BillingRoute {
   @Post('invoices')
   createInvoices(
     @User() user: CurrentUser,
-    @Month() month: string,
+    @BillMonth() month: string,
     @ValidBody(createSchema) body: CreateBody,
   ) {
     return this.controller.createInvoices(user, month, body)
