@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common'
 import { DataSource, type EntityManager, IsNull, Not } from 'typeorm'
 import { Lease } from '../../database/entities/lease.entity'
+import { LeaseCharge } from '../../database/entities/lease-charge.entity'
 import { LeaseTerm } from '../../database/entities/lease-term.entity'
 
-export type LeaseWithTerms = Lease & { terms: LeaseTerm[] }
+export type LeaseWithTerms = Lease & { terms: LeaseTerm[]; charges: LeaseCharge[] }
 
 @Injectable()
 export class LeasesRepository {
@@ -19,9 +20,11 @@ export class LeasesRepository {
       .createQueryBuilder(Lease, 'lease')
       .innerJoinAndSelect('lease.tenant', 'tenant')
       .leftJoinAndMapMany('lease.terms', LeaseTerm, 'term', 'term.leaseId = lease.id')
+      .leftJoinAndMapMany('lease.charges', LeaseCharge, 'charge', 'charge.leaseId = lease.id')
       .where('lease.propertyId = :propertyId AND lease.endedOn IS NULL', { propertyId })
       .andWhere(id ? 'lease.id = :id' : 'TRUE', { id })
       .orderBy('term.startsOn')
+      .addOrderBy('charge.createdAt')
       .getMany()
     return leases as LeaseWithTerms[]
   }
@@ -32,9 +35,11 @@ export class LeasesRepository {
       .innerJoinAndSelect('lease.tenant', 'tenant')
       .innerJoinAndSelect('lease.room', 'room')
       .leftJoinAndMapMany('lease.terms', LeaseTerm, 'term', 'term.leaseId = lease.id')
+      .leftJoinAndMapMany('lease.charges', LeaseCharge, 'charge', 'charge.leaseId = lease.id')
       .where('lease.propertyId = :propertyId AND lease.startedOn <= :to', { propertyId, to })
       .andWhere('(lease.endedOn IS NULL OR lease.endedOn >= :from)', { from })
       .orderBy('term.startsOn')
+      .addOrderBy('charge.createdAt')
       .getMany()
     return leases as LeaseWithTerms[]
   }
@@ -81,5 +86,17 @@ export class LeasesRepository {
     values: Partial<Pick<LeaseTerm, 'startsOn' | 'endsOn' | 'rent'>>,
   ): Promise<void> {
     await tx.update(LeaseTerm, id, values)
+  }
+
+  async insertCharge(
+    tx: EntityManager,
+    charge: Pick<LeaseCharge, 'propertyId' | 'leaseId' | 'label' | 'amount'>,
+  ): Promise<string> {
+    return (await tx.insert(LeaseCharge, charge)).identifiers[0]?.id
+  }
+
+  /** Returns false when it is gone already. */
+  async deleteCharge(tx: EntityManager, propertyId: string, leaseId: string, id: string): Promise<boolean> {
+    return (await tx.delete(LeaseCharge, { propertyId, leaseId, id })).affected === 1
   }
 }

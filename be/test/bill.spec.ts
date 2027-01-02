@@ -11,6 +11,7 @@ import {
 
 const usage = (change: Partial<Usage> = {}): Usage => ({
   prices: { electricity: 3500, water: 15_000, trash: 30_000, internet: 50_000 },
+  charges: [],
   from: { electricity: 1240, water: 80 },
   to: { electricity: 1326, water: 87, electricityUsed: null, waterUsed: null },
   ...change,
@@ -42,6 +43,16 @@ test('a full month', () => {
       line({ kind: 'internet', amount: 50_000 }),
     ],
   })
+})
+
+test('what only this tenant pays is added like the other monthly amounts', () => {
+  const charges = [
+    { label: 'Gửi xe', amount: 100_000 },
+    { label: 'Máy giặt', amount: 50_000 },
+  ]
+  const { lines, total } = calculateBill(input({ usage: usage({ charges }) }))
+  expect(lines.slice(5)).toMatchObject(charges.map((charge) => ({ kind: 'service', ...charge })))
+  expect(total).toBe(2_986_000 + 150_000)
 })
 
 test('the first bill holds the rent by the day, the day of arrival included, and nothing else', () => {

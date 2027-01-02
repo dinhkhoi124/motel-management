@@ -39,6 +39,8 @@ export interface Lease {
   endsOn: string
   rent: number
   nextRent: { from: string; rent: number } | null
+  /** What only this tenant pays every month. */
+  charges: { id: string; label: string; amount: number }[]
 }
 
 export const leasesQuery = queryOptions({

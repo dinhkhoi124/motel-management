@@ -39,6 +39,13 @@ test('lets a room, corrects and renews the lease, then the tenant leaves', async
   await expect(dialog).toBeHidden()
   await expect(page.getByText('2.700.000đ')).toBeVisible()
 
+  await page.getByRole('button', { name: 'Thêm khoản' }).click()
+  await dialog.getByLabel('Tên khoản').fill('Gửi xe')
+  await dialog.getByLabel('Số tiền').fill('100000')
+  await dialog.getByRole('button', { name: 'Thêm' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText('Gửi xe', { exact: true })).toBeVisible()
+
   // The price of this month decides the last bill.
   const prices = { electricity: 3500, water: 15_000, trash: 30_000, internet: 50_000 }
   await page.request.put('/api/prices', { data: { month: today().slice(0, 7), ...prices } })
@@ -51,6 +58,7 @@ test('lets a room, corrects and renews the lease, then the tenant leaves', async
   await page.getByLabel('Trừ hư hỏng').fill('50000')
   await page.getByRole('button', { name: 'Tính tiền cọc' }).click()
   await expect(page.getByText('Hư hỏng', { exact: true })).toBeVisible()
+  await expect(page.getByText(/^Gửi xe tháng/)).toBeVisible()
   await page.getByRole('button', { name: 'Trả phòng' }).click()
   await expect(page.getByText('Trống từ')).toBeVisible()
   await expect(page.getByText('Người thuê trước')).toBeVisible()

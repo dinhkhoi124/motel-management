@@ -57,6 +57,7 @@ test('a room is let to somebody who already lives there, with the last reading t
     endsOn: '2027-02-28',
     rent: 2_400_000,
     nextRent: null,
+    charges: [],
   })
   expect((await agent.get(`/api/rooms/${roomId}`)).body.reading).toEqual({ kind: 'move_in', ...reading })
 })

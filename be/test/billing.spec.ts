@@ -161,6 +161,31 @@ test('who leaves and who comes each get a bill, with the numbers from when they 
   ])
 })
 
+test('a monthly charge of one tenant is on every new bill, and old bills keep it', async () => {
+  const { leaseId } = await letRoom(m2)
+  const charge = (body: object) => agent.post(`/api/leases/${leaseId}/charges`).send(body)
+  const { id } = (await charge({ label: 'Gửi xe', amount: 100_000 }).expect(201)).body
+  expect((await charge({ label: 'Gửi xe', amount: 1 }).expect(400)).body.fields).toEqual({
+    label: 'charge_repeated',
+  })
+  expect((await charge({ label: ' ', amount: 0 }).expect(400)).body.fields).toEqual({
+    label: 'required',
+    amount: 'required',
+  })
+  const first = await invoice(await bill(m2, leaseId, 1086, 57))
+  expect(first.total).toBe(2_986_000 + 100_000)
+  expect(first.lines).toContainEqual(expect.objectContaining({ kind: 'service', label: 'Gửi xe' }))
+
+  const other = await signedIn(app, '0900000009')
+  await other.delete(`/api/leases/${leaseId}/charges/${id}`).expect(404)
+  await other.post(`/api/leases/${leaseId}/charges`).send({ label: 'Gửi xe', amount: 1 }).expect(404)
+  await agent.delete(`/api/leases/${leaseId}/charges/${id}`).expect(204)
+  await agent.delete(`/api/leases/${leaseId}/charges/${id}`).expect(404)
+  const second = await invoice(await bill(m1, leaseId, 1172, 64))
+  expect(second.total).toBe(2_986_000)
+  expect((await invoice(first.id)).total).toBe(first.total)
+})
+
 test('a discount makes a new bill and keeps the old one', async () => {
   const { leaseId } = await letRoom(m1)
   const id = await bill(m1, leaseId, 1086, 57)

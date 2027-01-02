@@ -37,6 +37,12 @@ export type LeaseBody = z.infer<typeof leaseSchema>
 export const renewalSchema = z.object({ endsOn: date, rent: money })
 export type RenewalBody = z.infer<typeof renewalSchema>
 
+export const chargeSchema = z.object({
+  label: name,
+  amount: money.min(1, 'required'),
+})
+export type ChargeBody = z.infer<typeof chargeSchema>
+
 export const residenceSchema = z.object({
   password: z.string('required').min(1, 'required').max(128, 'too_long'),
 })

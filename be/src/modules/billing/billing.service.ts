@@ -194,7 +194,7 @@ function rowOf(known: {
   }
   const isLocked = invoices.some((one) => one.month > firstDay(month))
   const isRead = prices && to && (used.electricity ?? -1) >= 0 && (used.water ?? -1) >= 0
-  const usage = isRead && !isNew ? { prices, from, to } : null
+  const usage = isRead && !isNew ? { prices, charges: lease.charges, from, to } : null
   const { startedOn, endedOn, terms } = lease
   const last = addMonths(month, -1)
   const linesBefore = before.find((one) => one.month === firstDay(last))?.lines

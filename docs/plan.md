@@ -9,7 +9,7 @@
 | Data | PostgreSQL 17, TypeORM, migrations written by hand |
 | Web app | React and Tailwind with the colors and text sizes of the design, and a system check page |
 | Accounts | Sign-in by phone number, temporary passwords, each account sees one property, a log of who changed what |
-| Rooms | Rooms with their first meter readings, tenants, leases with renewal and end, prices that start in a chosen month |
+| Rooms | Rooms with their first meter readings, tenants, leases with renewal and end, amounts that one tenant pays every month, prices that start in a chosen month |
 | Import | Reads Excel, Word and PDF files in the browser. A person completes and checks the rows, then all of them are saved or none |
 | Billing | Meter readings saved while typing, also without a network. Bills for all rooms at once after a check, discounts and corrections |
 | Payments | Bills sent one by one through Zalo, a page for the tenant with a VietQR code, transfers from SePay that find their bill by a code, unclear transfers, cash, and taking payments back |

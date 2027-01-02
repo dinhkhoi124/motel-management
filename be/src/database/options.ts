@@ -7,6 +7,7 @@ import { Expense } from './entities/expense.entity'
 import { Invoice } from './entities/invoice.entity'
 import { InvoiceLine } from './entities/invoice-line.entity'
 import { Lease } from './entities/lease.entity'
+import { LeaseCharge } from './entities/lease-charge.entity'
 import { LeaseTerm } from './entities/lease-term.entity'
 import { LoginAttempt } from './entities/login-attempt.entity'
 import { MeterReading } from './entities/meter-reading.entity'
@@ -35,6 +36,7 @@ export function databaseOptions(url: string): DataSourceOptions {
       InvoiceLine,
       ReadingDraft,
       Lease,
+      LeaseCharge,
       LeaseTerm,
       LoginAttempt,
       MeterReading,

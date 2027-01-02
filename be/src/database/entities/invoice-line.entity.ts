@@ -6,7 +6,7 @@ import { Invoice } from './invoice.entity'
 @Entity('invoice_lines')
 @Check(
   'invoice_lines_kind_check',
-  "kind IN ('rent', 'refund', 'electricity', 'water', 'trash', 'internet', 'other', 'rounding', 'credit')",
+  "kind IN ('rent', 'refund', 'electricity', 'water', 'trash', 'internet', 'service', 'other', 'rounding', 'credit')",
 )
 export class InvoiceLine {
   @PrimaryColumn('uuid', { name: 'invoice_id', primaryKeyConstraintName: 'invoice_lines_pkey' })
