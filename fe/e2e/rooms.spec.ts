@@ -25,4 +25,8 @@ test('adds the first room, then corrects it', async ({ page }) => {
   await expect(dialog).toBeHidden()
   await expect(page.getByText('2.700.000đ')).toBeVisible()
   await expect(page.getByText('1.250')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Thêm nhầm, xóa phòng này' }).click()
+  await dialog.getByRole('button', { name: 'Xóa phòng' }).click()
+  await expect(page.getByRole('heading', { name: 'Chưa có phòng nào' })).toBeVisible()
 })

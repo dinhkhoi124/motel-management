@@ -104,3 +104,23 @@ test('another property cannot see or change these people', async () => {
   await stranger.post('/api/users/not-an-id/sign-out').expect(404)
   await support.get('/api/auth/me').expect(200)
 })
+
+test('a locked account is signed out and cannot sign in until it is opened again', async () => {
+  const owner = await addOwner('0900000060')
+  const id = await idOf('0900000060')
+  const isDisabled = async () =>
+    (await support.get('/api/users')).body.find((user: { id: string }) => user.id === id).isDisabled
+  expect((await owner.post(`/api/users/${id}/disable`).expect(403)).body.code).toBe('support_only')
+  await support.post(`/api/users/${id}/disable`).expect(204)
+  await owner.get('/api/auth/me').expect(401)
+  expect((await signIn('0900000060', PASSWORD)).status).toBe(401)
+  expect(await isDisabled()).toBe(true)
+  await support.post(`/api/users/${id}/enable`).expect(204)
+  expect((await signIn('0900000060', PASSWORD)).status).toBe(204)
+  expect(await isDisabled()).toBe(false)
+
+  const me = await idOf('0900000001')
+  expect((await support.post(`/api/users/${me}/disable`).expect(409)).body.code).toBe('own_account')
+  const stranger = await signedIn(app, '0900000061')
+  await stranger.post(`/api/users/${id}/disable`).expect(404)
+})

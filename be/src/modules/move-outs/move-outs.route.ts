@@ -9,6 +9,8 @@ import {
   confirmedMoveOutSchema,
   type MoveOutBody,
   moveOutSchema,
+  type RefundBody,
+  refundSchema,
 } from './move-outs.schema'
 
 @Controller('move-outs')
@@ -18,6 +20,21 @@ export class MoveOutsRoute {
   @Get('room/:roomId')
   ofRoom(@User() user: CurrentUser, @Id('roomId') roomId: string) {
     return this.controller.ofRoom(user, roomId)
+  }
+
+  @Get('refunds')
+  refunds(@User() user: CurrentUser) {
+    return this.controller.refunds(user)
+  }
+
+  @Post(':leaseId/refund')
+  @HttpCode(204)
+  refund(
+    @User() user: CurrentUser,
+    @Id('leaseId') leaseId: string,
+    @ValidBody(refundSchema) body: RefundBody,
+  ) {
+    return this.controller.refund(user, leaseId, body)
   }
 
   @Post(':leaseId/preview')

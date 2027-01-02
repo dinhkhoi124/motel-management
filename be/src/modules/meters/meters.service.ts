@@ -81,6 +81,10 @@ export class MetersService {
   }
 
   /** The readings of each lease, without a fixed order. */
+  async removeInitial(tx: EntityManager, propertyId: string, roomId: string): Promise<void> {
+    await this.repository.removeInitial(tx, propertyId, roomId)
+  }
+
   ofLeases(propertyId: string, leaseIds: string[], tx?: EntityManager): Promise<MeterReading[]> {
     return this.repository.ofLeases(propertyId, leaseIds, tx)
   }

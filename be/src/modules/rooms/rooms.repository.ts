@@ -27,6 +27,10 @@ export class RoomsRepository {
     return identifiers[0]?.id
   }
 
+  async remove(tx: EntityManager, propertyId: string, id: string): Promise<void> {
+    await tx.delete(Room, { propertyId, id })
+  }
+
   async update(
     tx: EntityManager,
     propertyId: string,

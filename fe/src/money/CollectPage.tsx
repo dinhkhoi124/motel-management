@@ -14,6 +14,7 @@ import { Progress } from '../ui/Progress'
 import { Select } from '../ui/Select'
 import { Tabs } from '../ui/Tabs'
 import { bankQuery, isBankSilent, type Transaction } from './bank'
+import { RefundsCard } from './RefundsCard'
 
 // Transfers arrive while the page is open.
 const LIVE = { refetchInterval: 30_000 }
@@ -69,6 +70,7 @@ export function CollectPage() {
           Gửi {unsent} hóa đơn
         </ButtonLink>
       )}
+      <RefundsCard />
       <Tabs
         active={tab}
         onChange={(key) => change({ xem: key })}

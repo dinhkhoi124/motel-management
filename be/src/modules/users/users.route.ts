@@ -33,4 +33,16 @@ export class UsersRoute {
   signOutEverywhere(@User() user: CurrentUser, @Id() id: string) {
     return this.controller.signOutEverywhere(user, id)
   }
+
+  @Post(':id/disable')
+  @HttpCode(204)
+  disable(@User() user: CurrentUser, @Id() id: string) {
+    return this.controller.disable(user, id)
+  }
+
+  @Post(':id/enable')
+  @HttpCode(204)
+  enable(@User() user: CurrentUser, @Id() id: string) {
+    return this.controller.enable(user, id)
+  }
 }

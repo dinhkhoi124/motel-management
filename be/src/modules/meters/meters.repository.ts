@@ -31,6 +31,11 @@ export class MetersRepository {
     await tx.delete(MeterReading, id)
   }
 
+  /** The first numbers of a room that was never let. */
+  async removeInitial(tx: EntityManager, propertyId: string, roomId: string): Promise<void> {
+    await tx.delete(MeterReading, { propertyId, roomId, kind: 'initial' })
+  }
+
   ofLeases(propertyId: string, leaseIds: string[], tx?: EntityManager): Promise<MeterReading[]> {
     return (tx ?? this.db.manager).findBy(MeterReading, { propertyId, leaseId: In(leaseIds) })
   }

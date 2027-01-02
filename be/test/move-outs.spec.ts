@@ -221,3 +221,71 @@ test('another property cannot look at it or do it', async () => {
   expect((await stranger.get(`/api/move-outs/room/${roomId}`)).body.moveOut).toBeNull()
   expect(await row(agent, m1, leaseId)).toMatchObject({ leftOn: LEFT })
 })
+
+test('money that arrives after the tenant left is shown until it went back', async () => {
+  const { leaseId } = await letRoom(agent, m1, { deposit: DEPOSIT })
+  await moveOut(agent, leaseId, end(LEFT, 1030, 52))
+  const open = async () =>
+    (await agent.get('/api/move-outs/refunds').expect(200)).body.filter(
+      (one: { leaseId: string }) => one.leaseId === leaseId,
+    )
+  // The rent for the other days was returned with the deposit.
+  expect(await open()).toEqual([])
+  const { id } = (await row(agent, m1, leaseId)).invoice
+  await db.query(
+    `INSERT INTO payments (property_id, invoice_id, amount, method, paid_on)
+     SELECT property_id, id, 700000, 'transfer', $2 FROM invoices WHERE id = $1`,
+    [id, today()],
+  )
+  expect(await open()).toMatchObject([{ amount: 700_000, name: expect.any(String) }])
+  const refund = (amount: number) => agent.post(`${path(leaseId)}/refund`).send({ amount })
+  expect((await refund(1).expect(409)).body.code).toBe('refund_changed')
+  const stranger = await signedIn(app, '0900000088')
+  await stranger
+    .post(`${path(leaseId)}/refund`)
+    .send({ amount: 700_000 })
+    .expect(404)
+  const answers = await Promise.all([refund(700_000), refund(700_000)])
+  expect(answers.map(({ status }) => status).sort()).toEqual([204, 409])
+  expect(await open()).toEqual([])
+  expect(await sumOfPayments(leaseId)).toBe(0)
+
+  const { payments } = await invoice(agent, id)
+  expect(payments).toMatchObject([
+    { method: 'refund', amount: -700_000 },
+    { method: 'transfer', amount: 700_000 },
+  ])
+  const takeBack = (paymentId: string) => agent.post(`/api/invoices/${id}/payments/${paymentId}/undo`)
+  expect((await takeBack(payments[1].id).expect(409)).body.code).toBe('refunded')
+  await takeBack(payments[0].id).expect(204)
+  expect(await open()).toMatchObject([{ amount: 700_000 }])
+  await takeBack(payments[1].id).expect(204)
+  expect(await open()).toEqual([])
+})
+
+test('late money on the last bill goes back too, when that bill had paid an older debt', async () => {
+  const { leaseId } = await letRoom(agent, m2, { deposit: 1_000_000 })
+  const old = await makeBill(agent, m2, leaseId)
+  await moveOut(agent, leaseId, end(LEFT, 1116, 59))
+  const last = (await row(agent, m1, leaseId)).invoice.id
+  const transfer = (id: string, amount: number) =>
+    db.query(
+      `INSERT INTO payments (property_id, invoice_id, amount, method, paid_on)
+       SELECT property_id, id, $2, 'transfer', $3 FROM invoices WHERE id = $1`,
+      [id, amount, today()],
+    )
+  await transfer(old, (await invoice(agent, old)).left)
+  await transfer(last, 500_000)
+  await agent
+    .post(`${path(leaseId)}/refund`)
+    .send({ amount: 500_000 })
+    .expect(204)
+  const { payments } = await invoice(agent, last)
+  expect(payments[0]).toMatchObject({ method: 'refund', amount: -500_000 })
+  // Also money on another bill stays while something of it went back.
+  const first = (await invoice(agent, old)).payments.find(
+    ({ method }: { method: string }) => method === 'transfer',
+  )
+  const takeBack = agent.post(`/api/invoices/${old}/payments/${first.id}/undo`)
+  expect((await takeBack.expect(409)).body.code).toBe('refunded')
+})

@@ -12,6 +12,12 @@ Template:
 - **Trade-off:** …
 ```
 
+## 2027-01-02: Money that arrives after the tenant left is given back by a person
+
+- **Decision:** it is shown as a task until somebody says that it went back. That adds an entry of the kind `refund` below zero, which can be undone. The app never sends money itself.
+- **Reason:** there is no next bill that could use it, and it would otherwise count as income for ever.
+- **Trade-off:** nothing proves that the tenant got it.
+
 ## 2027-01-02: ID numbers are deleted twelve months after the tenant left
 
 - **Decision:** the API checks once a day and deletes the encrypted number, its last four digits and the time of the consent. The audit log keeps that it happened, without a user.

@@ -48,6 +48,10 @@ export class UsersRepository {
     await tx.update(User, userId, { passwordHash, mustChangePassword })
   }
 
+  async setDisabled(tx: EntityManager, userId: string, disabledAt: Date | null): Promise<void> {
+    await tx.update(User, userId, { disabledAt })
+  }
+
   listMembers(propertyId: string): Promise<PropertyMember[]> {
     return this.db.getRepository(PropertyMember).find({
       where: { propertyId },

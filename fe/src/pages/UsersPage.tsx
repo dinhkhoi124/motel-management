@@ -19,13 +19,14 @@ interface User {
   phone: string
   role: Me['role']
   isMe: boolean
+  isDisabled: boolean
   hasTemporaryPassword: boolean
   devices: { device: string; lastUsedAt: string }[]
 }
 
 type Open =
   | { kind: 'add' }
-  | { kind: 'reset' | 'sign-out'; user: User }
+  | { kind: 'reset' | 'sign-out' | 'disable' | 'enable'; user: User }
   | { kind: 'password'; name: string; password: string }
 
 const DEVICE_NAMES: Record<string, string> = { Macintosh: 'Máy Mac hoặc iPad', '': 'Máy khác' }
@@ -60,16 +61,25 @@ export function UsersPage() {
               {ROLE_NAMES[user.role]}, {spacedPhone(user.phone)}
             </p>
             <p className="text-ink-soft text-small">
-              {user.hasTemporaryPassword ? 'Chưa đổi mật khẩu tạm. ' : ''}
-              {devicesOf(user)}
+              {user.isDisabled
+                ? 'Đã khóa, không đăng nhập được'
+                : `${user.hasTemporaryPassword ? 'Chưa đổi mật khẩu tạm. ' : ''}${devicesOf(user)}`}
             </p>
-            {!user.isMe && (
+            {user.isDisabled && (
+              <Button look="link" onClick={() => setOpen({ kind: 'enable', user })}>
+                Mở lại
+              </Button>
+            )}
+            {!user.isMe && !user.isDisabled && (
               <div className="flex flex-wrap gap-x-6">
                 <Button look="link" onClick={() => setOpen({ kind: 'sign-out', user })}>
                   Mất điện thoại
                 </Button>
                 <Button look="link" onClick={() => setOpen({ kind: 'reset', user })}>
                   Đặt lại mật khẩu
+                </Button>
+                <Button look="link" onClick={() => setOpen({ kind: 'disable', user })}>
+                  Khóa tài khoản
                 </Button>
               </div>
             )}
@@ -103,6 +113,30 @@ export function UsersPage() {
           onClose={close}
           run={async () => {
             await api('POST', `/users/${open.user.id}/sign-out`)
+            close()
+          }}
+        />
+      )}
+      {open?.kind === 'disable' && (
+        <Confirm
+          title={`Khóa tài khoản của ${open.user.name}?`}
+          text="Người này bị đăng xuất ngay và không vào được nữa. Những gì họ đã ghi vẫn còn. Mở lại lúc nào cũng được."
+          action="Khóa"
+          onClose={close}
+          run={async () => {
+            await api('POST', `/users/${open.user.id}/disable`)
+            close()
+          }}
+        />
+      )}
+      {open?.kind === 'enable' && (
+        <Confirm
+          title={`Mở lại tài khoản của ${open.user.name}?`}
+          text="Người này đăng nhập lại được bằng mật khẩu cũ."
+          action="Mở lại"
+          onClose={close}
+          run={async () => {
+            await api('POST', `/users/${open.user.id}/enable`)
             close()
           }}
         />

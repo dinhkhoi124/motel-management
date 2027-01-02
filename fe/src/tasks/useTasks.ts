@@ -2,6 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { billingQuery } from '../billing/billing'
 import { unpaidQuery } from '../billing/invoices'
 import { bankQuery } from '../money/bank'
+import { refundsQuery } from '../money/refunds'
 import { leasesQuery, roomsQuery } from '../rooms/rooms'
 import { type Task, taskMonths, tasksOf } from './tasks'
 
@@ -13,18 +14,27 @@ export function useTasks(): { tasks?: Task[]; error: Error | null; refetch: () =
   const billing = useQueries({ queries: months.map(billingQuery) })
   const unpaid = useQuery(unpaidQuery)
   const bank = useQuery(bankQuery)
-  const all = [rooms, leases, unpaid, bank, ...billing]
+  const refunds = useQuery(refundsQuery)
+  const all = [rooms, leases, unpaid, bank, refunds, ...billing]
   const refetch = () => {
     for (const query of all) if (!query.data) query.refetch()
   }
   const error = all.find((query) => !query.data && query.error)?.error ?? null
-  if (!rooms.data || !leases.data || !unpaid.data || !bank.data || billing.some(({ data }) => !data))
+  if (
+    !rooms.data ||
+    !leases.data ||
+    !unpaid.data ||
+    !bank.data ||
+    !refunds.data ||
+    billing.some(({ data }) => !data)
+  )
     return { error, refetch }
   const tasks = tasksOf({
     rooms: rooms.data,
     leases: leases.data,
     unpaid: unpaid.data,
     unclear: bank.data.unclear.length,
+    refunds: refunds.data,
     billing: Object.fromEntries(
       months.flatMap((month, i) => (billing[i]?.data ? [[month, billing[i].data]] : [])),
     ),

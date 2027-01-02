@@ -57,6 +57,9 @@ const PROBLEMS: Record<string, string> = {
   reading_in_use: 'Số điện nước này đã dùng cho hợp đồng nên không sửa được.',
   room_occupied: 'Phòng này vừa có người thuê, tải lại trang.',
   room_taken: 'Đã có phòng mang số này.',
+  room_used: 'Phòng này từng cho thuê nên không xóa được. Hóa đơn cũ vẫn cần đến phòng này.',
+  refund_changed: 'Số tiền vừa đổi hoặc đã được ghi trả rồi. Tải lại trang để xem.',
+  refunded: 'Khoản này đã trả lại người thuê. Hoàn tác lần trả lại trước.',
   not_found: 'Phần này không còn nữa, tải lại trang.',
   signed_out: 'Lâu rồi chưa dùng, mời đăng nhập lại.',
 }

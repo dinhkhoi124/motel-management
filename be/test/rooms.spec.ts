@@ -90,3 +90,24 @@ test('another property cannot see or change a room, and can use the same number'
   await stranger.put(`/api/rooms/${id}`).send(room('E1')).expect(404)
   await stranger.post('/api/rooms').send(room('E1')).expect(201)
 })
+
+test('a room that was added by mistake is deleted, and one that was let stays', async () => {
+  const wrong = await add('X1')
+  const used = await add('X2')
+  const person = { name: 'Nguyễn Văn Thử', phone: '0900000111', address: 'em', occupants: 1 }
+  const dates = { startedOn: today(), endsOn: '2059-12-31', readOn: today() }
+  const lease = { roomId: used, ...person, ...dates, rent: 1, deposit: 0, electricity: 1250, water: 87 }
+  await agent.post('/api/leases').send(lease).expect(201)
+  const stranger = await signedIn(app, '0900000077')
+  await stranger.delete(`/api/rooms/${wrong}`).expect(404)
+  await agent.delete(`/api/rooms/${wrong}`).expect(204)
+  await agent.get(`/api/rooms/${wrong}`).expect(404)
+  await agent.delete(`/api/rooms/${wrong}`).expect(404)
+  // The number is free again.
+  await add('X1')
+  expect((await agent.delete(`/api/rooms/${used}`).expect(409)).body.code).toBe('room_used')
+  // Nothing of it is gone.
+  expect((await agent.get(`/api/rooms/${used}`).expect(200)).body.reading).toMatchObject({
+    electricity: 1250,
+  })
+})
