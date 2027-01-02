@@ -20,8 +20,9 @@ export class AuditEntry {
   @Column('uuid', { name: 'property_id' })
   propertyId: string
 
-  @Column('uuid', { name: 'user_id' })
-  userId: string
+  /** Empty when the app did it by itself. */
+  @Column('uuid', { name: 'user_id', nullable: true })
+  userId: string | null
 
   @Column('text')
   action: string

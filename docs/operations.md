@@ -62,7 +62,7 @@ Run `crontab -e` on the VPS to back up at 2 a.m. server time:
 0 2 * * * cd /opt/motel && ./backup.sh >> backup.log 2>&1
 ```
 
-Backups stay in `/opt/motel/backups` for 14 days. Set `BACKUP_REMOTE` to keep another copy elsewhere, because losing the VPS also loses the copies on it.
+Backups stay in `/opt/motel/backups` for 14 days. The app deletes the ID number of a tenant a year after they left, so do not keep older copies elsewhere either. Set `BACKUP_REMOTE` to keep another copy elsewhere, because losing the VPS also loses the copies on it.
 
 ## Restore
 

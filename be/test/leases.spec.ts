@@ -1,6 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import type { DataSource } from 'typeorm'
 import { addMonths, dayAfter, lastDay, today } from '../src/dates'
+import { LeasesService } from '../src/modules/leases/leases.service'
 import { decryptIdNumber } from '../src/modules/tenants/id-number'
 import { moveOut, setPrices } from './billing-support'
 import { ID_NUMBER_KEY, PASSWORD, signedIn, startApp } from './support'
@@ -261,4 +262,40 @@ test('the list for the police needs the password each time and leaves a record',
   for (let attempt = 0; attempt < 5; attempt++) await ask('sai-mat-khau').expect(400)
   expect((await ask(PASSWORD).expect(429)).body.code).toBe('locked')
   expect(await count()).toBe(1)
+})
+
+test('the ID number of a tenant is deleted a year after they left, and nobody else loses theirs', async () => {
+  const idNumber = { idNumber: ID_NUMBER, idNumberConsent: true }
+  const [gone, recent, staying] = await Promise.all(
+    [await addRoom(), await addRoom(), await addRoom()].map((roomId) =>
+      add(roomId, { startedOn: '2020-01-01', ...idNumber }),
+    ),
+  )
+  // A year ago to the day, and one day less.
+  for (const [id, days] of [
+    [gone, 0],
+    [recent, 1],
+  ])
+    await db.query(
+      `UPDATE leases SET ended_on = ($2::date - interval '12 months')::date + $3::integer WHERE id = $1`,
+      [id, today(), days],
+    )
+  await app.get(LeasesService).forgetIdNumbers()
+  const tenant = async (leaseId = '') =>
+    (
+      await db.query(
+        `SELECT tenants.id, name, id_number_encrypted AS number, id_number_last4 AS last4
+           FROM tenants JOIN leases ON tenant_id = tenants.id WHERE leases.id = $1`,
+        [leaseId],
+      )
+    )[0]
+  const forgotten = await tenant(gone)
+  expect(forgotten).toMatchObject({ name: 'Nguyễn Văn Thử', number: null, last4: null })
+  expect((await tenant(recent)).last4).toBe('3456')
+  expect((await tenant(staying)).last4).toBe('3456')
+
+  // Once is enough.
+  await app.get(LeasesService).forgetIdNumbers()
+  const log = `SELECT user_id, subject_id FROM audit_log WHERE action = 'tenant.forget_id_number'`
+  expect(await db.query(log)).toEqual([{ user_id: null, subject_id: forgotten.id }])
 })

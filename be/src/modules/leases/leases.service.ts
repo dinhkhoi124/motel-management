@@ -29,6 +29,9 @@ export interface LeaseValues extends TenantValues {
 
 export type { LeaseWithTerms }
 
+/** How long the ID number of a tenant is kept after they left. */
+const MONTHS_TO_KEEP_ID = 12
+
 @Injectable()
 export class LeasesService {
   constructor(
@@ -184,6 +187,13 @@ export class LeasesService {
       if (!(await this.repository.deleteCharge(tx, by.propertyId, id, chargeId)))
         throw new NotFoundException({ code: 'not_found' })
       await this.audit.record(tx, by, 'lease.charge_remove', id)
+    })
+  }
+
+  /** Nobody asks the family for the ID number of somebody who left long ago. */
+  async forgetIdNumbers(): Promise<void> {
+    await this.repository.transaction(async (tx) => {
+      await this.tenants.forgetIdNumbers(tx, await this.repository.goneFor(tx, MONTHS_TO_KEEP_ID, today()))
     })
   }
 

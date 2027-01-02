@@ -113,7 +113,9 @@ function LeaseForm({ room, lease }: { room: Room; lease?: Lease }) {
             defaultChecked={Boolean(lease?.idNumberLast4)}
           />
           {lease?.idNumberLast4 && (
-            <p className="text-ink-soft text-small">Bỏ chọn rồi lưu là xóa số CCCD đang giữ.</p>
+            <p className="text-ink-soft text-small">
+              Bỏ chọn rồi lưu là xóa số CCCD đang giữ. Người thuê dọn đi được 12 tháng thì số này tự xóa.
+            </p>
           )}
         </Card>
         <Card title="Hợp đồng">

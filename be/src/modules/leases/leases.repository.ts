@@ -56,6 +56,16 @@ export class LeasesRepository {
     return last?.endedOn ?? null
   }
 
+  /** Tenants of all properties whose last lease ended at least that many months before the day. */
+  async goneFor(tx: EntityManager, months: number, day: string): Promise<string[]> {
+    const rows: { id: string }[] = await tx.query(
+      `SELECT tenant_id AS id FROM leases GROUP BY tenant_id
+       HAVING bool_and(ended_on IS NOT NULL) AND max(ended_on) <= $2::date - make_interval(months => $1)`,
+      [months, day],
+    )
+    return rows.map(({ id }) => id)
+  }
+
   async insert(
     tx: EntityManager,
     lease: Pick<Lease, 'propertyId' | 'roomId' | 'tenantId' | 'startedOn' | 'deposit' | 'occupants'>,
