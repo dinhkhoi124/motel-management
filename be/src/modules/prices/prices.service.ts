@@ -50,14 +50,14 @@ export class PricesService {
   }
 
   /**
-   * This month and the next. Last month too while it has no older prices, because the first bills are often for
-   * the month that has just ended. A month with bills is closed, so that all its bills have the same prices.
+   * This month and the next. Last month too while it has no older prices, because the first bills are for what was
+   * used then. A month whose use was billed is closed, so that everybody has the same prices.
    */
   private async openMonths(propertyId: string, lists: PriceList[]): Promise<string[]> {
     const now = today().slice(0, 7)
     const last = addMonths(now, -1)
     const isFirst = !lists.some(({ startsOn }) => startsOn < `${last}-01`)
-    const billed = (await this.invoices.lastMonth(propertyId)) ?? ''
+    const billed = (await this.invoices.lastPricedMonth(propertyId)) ?? ''
     return [...(isFirst ? [last] : []), now, addMonths(now, 1)].filter((month) => month > billed)
   }
 }

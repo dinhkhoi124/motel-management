@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common'
 import type { EntityManager } from 'typeorm'
-import { lastDay } from '../../dates'
+import { addMonths } from '../../dates'
 import type { CurrentUser } from '../auth/current-user'
 import { BillingService } from '../billing/billing.service'
 import { InvoicesService } from '../invoices/invoices.service'
@@ -36,9 +36,8 @@ export class MoveOutsService {
       const result = await this.settle(tx, by, leaseId, values)
       // Somebody paid, or a price changed, since the person looked.
       if (result.balance !== balance) throw new ConflictException({ code: 'settlement_changed' })
-      const { deposit, credit } = result
       const ids = { propertyId: by.propertyId, leaseId, createdBy: by.userId }
-      await this.repository.insert(tx, { ...ids, deposit, credit, balance })
+      await this.repository.insert(tx, { ...ids, deposit: result.deposit, credit: result.returned, balance })
     })
   }
 
@@ -47,10 +46,13 @@ export class MoveOutsService {
     const { propertyId } = by
     await this.repository.transaction(async (tx) => {
       const { roomId } = await this.leases.lockEnded(tx, propertyId, leaseId)
-      if (!(await this.repository.markUndone(tx, propertyId, leaseId)))
-        throw new NotFoundException({ code: 'not_found' })
+      const moveOut = await this.repository.markUndone(tx, propertyId, leaseId)
+      if (!moveOut) throw new NotFoundException({ code: 'not_found' })
       const reading = await this.meters.lastMoveOut(tx, { propertyId, roomId, leaseId })
-      await this.invoices.undoMoveOut(tx, by, leaseId, reading.id)
+      await this.invoices.undoMoveOut(tx, by, leaseId, {
+        readingId: reading.id,
+        madeAt: moveOut.createdAt,
+      })
       await this.meters.remove(tx, reading.id)
       await this.leases.reopen(tx, by, leaseId)
     })
@@ -69,29 +71,21 @@ export class MoveOutsService {
   private async settle(tx: EntityManager, by: CurrentUser, leaseId: string, { damage, ...end }: MoveOutBody) {
     const { propertyId } = by
     const lease = await this.leases.lockRunning(tx, propertyId, leaseId)
-    const month = end.endedOn.slice(0, 7)
-    const before = await this.invoices.ofLeases(propertyId, [leaseId], tx)
-    const last = before.at(-1)
+    // What was used until the end goes on the bill of the next month, together with rent that is paid back.
+    const month = addMonths(end.endedOn.slice(0, 7), 1)
+    const last = (await this.invoices.ofLeases(propertyId, [leaseId], tx)).at(-1)
     if (last && last.month.slice(0, 7) > month) throw new ConflictException({ code: 'later_billed' })
-    if (last?.month.slice(0, 7) === month) {
-      const readings = await this.meters.ofLeases(propertyId, [leaseId], tx)
-      const billed = readings.find(({ id }) => id === last.readingId)
-      const isComplete =
-        end.endedOn === lastDay(month) &&
-        billed?.electricity === end.electricity &&
-        billed.water === end.water &&
-        damage === 0
-      // The bill charges for the whole month, so a new one takes its place.
-      if (!isComplete) await this.invoices.voidIn(tx, by, last)
-    }
+    // That one may be there already, with the rent of a month in which nobody lives there any more.
+    if (last?.month.slice(0, 7) === month) await this.invoices.voidIn(tx, by, last)
     await this.leases.endIn(tx, by, lease, end)
     const extra = damage === 0 ? null : { label: DAMAGE, amount: damage }
     const bills = await this.billing.billUntil(tx, by, leaseId, month, extra)
-    const { unpaid, credit } = await this.invoices.payFromDeposit(tx, by, leaseId, lease.deposit)
+    const { unpaid, credit, returned } = await this.invoices.payFromDeposit(tx, by, leaseId, lease.deposit)
     const isNew = ({ id }: { id: string }) => bills.some((bill) => bill.id === id)
     return {
       deposit: lease.deposit,
       credit,
+      returned,
       debts: unpaid.filter((one) => !isNew(one)).map(({ month, left }) => ({ month, left })),
       bills: bills.map(({ month, total, lines }) => ({ month, total, lines })),
       balance: lease.deposit + credit - unpaid.reduce((sum, { left }) => sum + left, 0),

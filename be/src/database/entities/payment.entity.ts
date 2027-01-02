@@ -13,17 +13,20 @@ import { BankTransaction } from './bank-transaction.entity'
 import { Invoice } from './invoice.entity'
 import { User } from './user.entity'
 
-/** Money received for a bill. Never changed or deleted: a second entry below zero takes it back. */
+/**
+ * Money received for a bill. Never changed or deleted: a second entry below zero takes it back. An offset moves
+ * what one bill gives back to another, with two entries that add up to zero.
+ */
 @Entity('payments')
 @Unique('payments_property_id_key', ['propertyId', 'id'])
 @Unique('payments_reverses_key', ['reversesId'])
 @Index('payments_invoice_idx', ['invoiceId'])
 @Index('payments_transaction_idx', ['transactionId'])
 @Check('payments_transaction_check', "transaction_id IS NULL OR method = 'transfer'")
-@Check('payments_method_check', "method IN ('cash', 'transfer', 'deposit')")
+@Check('payments_method_check', "method IN ('cash', 'transfer', 'deposit', 'offset')")
 @Check(
   'payments_amount_check',
-  '(reverses_id IS NULL AND amount > 0) OR (reverses_id IS NOT NULL AND amount < 0)',
+  "(method = 'offset' AND amount <> 0) OR (reverses_id IS NULL AND amount > 0) OR (reverses_id IS NOT NULL AND amount < 0)",
 )
 export class Payment {
   @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'payments_pkey' })
@@ -39,7 +42,7 @@ export class Payment {
   amount: number
 
   @Column('text')
-  method: 'cash' | 'transfer' | 'deposit'
+  method: 'cash' | 'transfer' | 'deposit' | 'offset'
 
   @Column('date', { name: 'paid_on' })
   paidOn: string

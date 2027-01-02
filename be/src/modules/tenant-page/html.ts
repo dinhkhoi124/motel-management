@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { addMonths } from '../../dates'
 import type { TenantBill } from '../invoices/invoices.service'
 
 export interface TenantView {
@@ -51,6 +52,8 @@ const dong = (value: number) => `${number(value).replace('-', '−')}đ`
 const day = (date: string) => date.split('-').reverse().join('/')
 const monthName = (month: string) => `tháng ${Number(month.slice(5, 7))}/${month.slice(0, 4)}`
 
+const shortMonth = (month: string) => `tháng ${Number(month.slice(5, 7))}`
+
 const page = (title: string, body: string) => `<!doctype html>
 <html lang="vi">
 <head>
@@ -82,6 +85,8 @@ export function billPage({ property, bill, transfer }: TenantView): string {
 }
 
 function amountDue({ due, total, dueOn }: TenantBill): string {
+  if (total < 0)
+    return `<section><p class="soft">Được trả lại</p><p class="big">${dong(-total)}</p></section>`
   if (due === 0)
     return `<section><p class="big">${dong(total)}</p><p><span class="paid">Đã đóng đủ</span></p></section>`
   return `<section><p class="soft">Cần đóng</p><p class="big">${dong(due)}</p><p class="soft">Hạn đóng ${day(dueOn)}</p></section>`
@@ -98,8 +103,12 @@ ${copyRow('Số tài khoản', account)}${copyRow('Số tiền', dong(amount), S
 <p class="soft">Giữ nguyên nội dung để tiền được ghi đúng phòng.</p></section>`
 }
 
+/** Everything but the rent is for the month before, and the tenant should see that. */
+const USED = ['refund', 'electricity', 'water', 'trash', 'internet']
+
 const NAMES = {
   rent: 'Tiền phòng',
+  refund: 'Trả lại tiền phòng',
   electricity: 'Điện',
   water: 'Nước',
   trash: 'Rác',
@@ -109,23 +118,25 @@ const NAMES = {
   credit: 'Trừ tiền đóng dư',
 }
 
-function details({ lines, total, paid, older, due }: TenantBill): string {
+function details({ month, lines, total, paid, older, due }: TenantBill): string {
   const row = (name: string, detail: string | null, amount: number, mark = '') =>
     `<div class="row${mark}"><span>${escapeHtml(name)}${detail ? `<br><span class="soft">${detail}</span>` : ''}</span><span>${dong(amount)}</span></div>`
   const shown = lines.map((line) => {
     const { kind, label, from, to, quantity, outOf, unitPrice, amount } = line
     const price = `${number(unitPrice ?? 0)}đ`
     let detail: string | null = null
-    if (kind === 'rent' && quantity !== outOf) detail = `${quantity}/${outOf} ngày × ${price}`
+    if ((kind === 'rent' || kind === 'refund') && quantity !== outOf)
+      detail = `${quantity}/${outOf} ngày × ${price}`
     if (kind === 'electricity' || kind === 'water') {
       const used = `${number(quantity ?? 0)} ${kind === 'water' ? 'khối' : 'kWh'} × ${price}`
       detail = from === null || to === null ? used : `Số ${number(from)} → ${number(to)}, ${used}`
     }
-    return row(label ?? NAMES[kind], detail, amount)
+    const of = USED.includes(kind) ? addMonths(month, -1) : kind === 'rent' ? month : null
+    return row(label ?? [NAMES[kind], of && shortMonth(of)].filter(Boolean).join(' '), detail, amount)
   })
   const debts = older.map(({ month, left }) => row(`Còn thiếu ${monthName(month)}`, null, left))
-  const received = paid > 0 ? [row('Đã đóng', null, -Math.min(paid, total))] : []
+  const received = paid > 0 && total > 0 ? [row('Đã đóng', null, -Math.min(paid, total))] : []
   const last = received.length + debts.length > 0 ? [row('Còn phải đóng', null, due, ' sum')] : []
-  const all = [...shown, row('Tổng tháng này', null, total, ' sum'), ...received, ...debts, ...last]
+  const all = [...shown, row('Tổng', null, total, ' sum'), ...received, ...debts, ...last]
   return `<section><h2>Chi tiết</h2>${all.join('')}</section>`
 }

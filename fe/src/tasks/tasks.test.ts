@@ -13,35 +13,29 @@ const leases = [{ roomId: '101', endsOn: '2027-02-20' }] as Lease[]
 const row = (change: object) =>
   ({ room: '101', invoice: null, bill: null, used: { electricity: null, water: null }, ...change }) as Row
 const titles = (rows: Row[], hasPrices = true) =>
-  tasksOf({ rooms, leases, unpaid: [], unclear: 0, billing: { '2027-01': { hasPrices, rows } } }).map(
+  tasksOf({ rooms, leases, unpaid: [], unclear: 0, billing: { '2027-02': { hasPrices, rows } } }).map(
     ({ title }) => title,
   )
 const LATER = ['Phòng 101 sắp hết hợp đồng', '1 phòng đang trống']
 
 test('the month to finish changes on the 25th', () => {
-  expect(billingMonth('2027-02-24')).toBe('2027-01')
-  expect(billingMonth('2027-02-25')).toBe('2027-02')
-  expect(billingMonth('2027-01-05')).toBe('2026-12')
+  expect(billingMonth('2027-02-24')).toBe('2027-02')
+  expect(billingMonth('2027-02-25')).toBe('2027-03')
+  expect(billingMonth('2026-12-31')).toBe('2027-01')
 })
 
 test('first the meters, then the bills, then nothing', () => {
   const bill = { lines: [], total: 1000 }
   expect(titles([row({})])).toEqual(['Chốt số tháng 1/2027', ...LATER])
   expect(titles([row({}), row({ bill })])).toEqual(['Chốt số tháng 1/2027', ...LATER])
-  expect(titles([row({ bill })])).toEqual(['Tạo hóa đơn tháng 1/2027', ...LATER])
+  expect(titles([row({ bill })])).toEqual(['Tạo hóa đơn tháng 2/2027', ...LATER])
   expect(titles([row({ invoice: { id: 'x', total: 1 } })])).toEqual(LATER)
   expect(titles([row({})], false)[0]).toBe('Nhập giá điện, nước, phí')
 })
 
-test('this month asks only for who has left', () => {
-  const of = (rows: Row[]) =>
-    tasksOf({ rooms, leases, unpaid: [], unclear: 0, billing: { '2027-02': { hasPrices: true, rows } } }).map(
-      ({ title }) => title,
-    )
-  expect(of([row({})])).toEqual(LATER)
-  expect(of([row({}), row({ leftOn: '2027-02-02', bill: { lines: [], total: 1 } })])[0]).toBe(
-    'Tạo hóa đơn tháng 2/2027',
-  )
+test('a new tenant gets a bill without any numbers', () => {
+  const isNew = { isNew: true, used: { electricity: 0, water: 0 } }
+  expect(titles([row({ ...isNew, bill: { lines: [], total: 1 } })])[0]).toBe('Tạo hóa đơn tháng 2/2027')
 })
 
 test('bills to send, transfers without a room and late payments', () => {

@@ -34,12 +34,13 @@ export class PaymentsService {
     await this.repository.insert(tx, payment)
   }
 
-  /** The deposit belongs to the tenant again. */
-  async undoDeposit(tx: EntityManager, propertyId: string, invoiceIds: string[], userId: string) {
+  /** What a move-out paid belongs to the tenant again. */
+  async undoMoveOut(tx: EntityManager, propertyId: string, invoiceIds: string[], userId: string) {
     const payments = await this.repository.ofInvoices(propertyId, invoiceIds, tx)
     const undone = new Set(payments.map(({ reversesId }) => reversesId))
     for (const { id, method, reversesId } of payments)
-      if (method === 'deposit' && !reversesId && !undone.has(id)) await this.undo(tx, propertyId, id, userId)
+      if ((method === 'deposit' || method === 'offset') && !reversesId && !undone.has(id))
+        await this.undo(tx, propertyId, id, userId)
   }
 
   async undo(tx: EntityManager, propertyId: string, id: string, userId: string): Promise<Payment> {

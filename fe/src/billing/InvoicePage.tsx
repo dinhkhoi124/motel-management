@@ -37,7 +37,7 @@ export function InvoicePage() {
             {monthText(invoice.month)}, {invoice.name}
           </p>
           <p className="mb-3 font-bold text-[32px] tabular-nums leading-tight">
-            {dong(invoice.left || invoice.total)}
+            {invoice.total < 0 ? `Trả lại ${dong(-invoice.total)}` : dong(invoice.left || invoice.total)}
           </p>
           <dl className="divide-y divide-line">
             {invoice.lines.map((line) => (
@@ -46,7 +46,7 @@ export function InvoicePage() {
                 className="flex justify-between gap-4 py-2.5"
               >
                 <dt className="flex-1">
-                  {lineName(line)}
+                  {lineName(line, invoice.month)}
                   <span className="block text-ink-soft text-small tabular-nums">{lineDetail(line)}</span>
                 </dt>
                 <dd className="text-right font-semibold tabular-nums">{dong(line.amount)}</dd>
@@ -56,7 +56,9 @@ export function InvoicePage() {
               <dt>Tổng</dt>
               <dd className="tabular-nums">{dong(invoice.total)}</dd>
             </div>
-            {invoice.paid > 0 && invoice.paid !== invoice.total && <PaidRows invoice={invoice} />}
+            {invoice.total > 0 && invoice.paid > 0 && invoice.paid !== invoice.total && (
+              <PaidRows invoice={invoice} />
+            )}
           </dl>
         </Card>
         <p className="text-ink-soft">Hạn đóng {dateText(invoice.dueOn)}</p>
@@ -123,14 +125,21 @@ function History({ invoice }: { invoice: Invoice }) {
         {invoice.payments.map(({ id, amount, method, paidOn, isUndone }) => (
           <div key={id} className="flex items-center justify-between gap-4 py-2.5">
             <dt className={`flex-1 ${isUndone ? 'text-ink-soft line-through' : ''}`}>
-              {{ cash: 'Tiền mặt', transfer: 'Chuyển khoản', deposit: 'Trừ tiền cọc' }[method]}
+              {
+                {
+                  cash: 'Tiền mặt',
+                  transfer: 'Chuyển khoản',
+                  deposit: 'Trừ tiền cọc',
+                  offset: 'Bù trừ khi trả phòng',
+                }[method]
+              }
               <span className="block text-ink-soft text-small">{dateText(paidOn)}</span>
             </dt>
             <dd className="text-right">
               <span className={`font-semibold tabular-nums ${isUndone ? 'text-ink-soft line-through' : ''}`}>
                 {dong(amount)}
               </span>
-              {method === 'deposit' && !isUndone ? null : isUndone ? (
+              {(method === 'deposit' || method === 'offset') && !isUndone ? null : isUndone ? (
                 <span className="block text-ink-soft text-small">Đã hoàn tác</span>
               ) : (
                 <Button

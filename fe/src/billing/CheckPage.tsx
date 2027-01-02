@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, api } from '../api'
-import { dong, monthText, spacedNumber } from '../format'
+import { dong, monthText, shortMonth, spacedNumber } from '../format'
 import { explain } from '../texts'
 import { Button } from '../ui/Button'
 import { Footer } from '../ui/Footer'
@@ -9,7 +9,7 @@ import { Icon } from '../ui/icons'
 import { LinkRow, List } from '../ui/List'
 import { Notice } from '../ui/Notice'
 import { LoadFailed, Loading, Page } from '../ui/Page'
-import { billingQuery, highText, type Row } from './billing'
+import { billingQuery, highText, type Row, usedMonth } from './billing'
 import { useQueue } from './queue'
 import { SaveState } from './SaveState'
 
@@ -57,7 +57,8 @@ export function CheckPage() {
       )}
       <p className="font-bold text-[32px] tabular-nums leading-tight">{dong(total)}</p>
       <p className="mb-5 text-ink-soft">
-        {ready.length} phòng, {monthText(month).toLowerCase()}
+        {ready.length} phòng, hóa đơn {monthText(month).toLowerCase()}. Tiền phòng {shortMonth(month)}, điện
+        nước {shortMonth(usedMonth(month))}.
       </p>
       {data.hasPrices && missing.length > 0 && (
         <div className="mb-4">
@@ -100,7 +101,9 @@ function ReadyRow({ month, row }: { month: string; row: Row }) {
       <span className="min-w-0 flex-1">
         <b className="block font-semibold">Phòng {row.room}</b>
         <span className="block text-ink-soft text-small tabular-nums">
-          {spacedNumber(used.electricity ?? 0)} kWh, {spacedNumber(used.water ?? 0)} khối
+          {row.isNew
+            ? 'Mới vào, chỉ có tiền phòng'
+            : `${spacedNumber(used.electricity ?? 0)} kWh, ${spacedNumber(used.water ?? 0)} khối`}
           {row.leftOn && ', đã trả phòng'}
         </span>
         {row.high.map((high) => (
@@ -118,8 +121,8 @@ function ReadyRow({ month, row }: { month: string; row: Row }) {
     </>
   )
   const look = 'flex min-h-[60px] items-center gap-3 px-4 py-3'
-  // The numbers of somebody who left belong to the end of their lease.
-  if (row.leftOn) return <li className={look}>{content}</li>
+  // The numbers of somebody who came or left belong to their lease.
+  if (row.leftOn || row.isNew) return <li className={look}>{content}</li>
   return (
     <li>
       <Link to={`/chot-so/${month}?phong=${row.leaseId}`} className={`${look} hover:bg-page`}>

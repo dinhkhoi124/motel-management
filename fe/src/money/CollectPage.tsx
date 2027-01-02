@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
-import { billingMonth, recentMonths } from '../billing/billing'
+import { billingMonth, billMonths } from '../billing/billing'
 import { InvoiceTag } from '../billing/InvoiceTag'
 import { type InvoiceSummary, invoicesQuery, unpaidQuery } from '../billing/invoices'
 import { dayOf, dong, monthText } from '../format'
@@ -52,7 +52,7 @@ export function CollectPage() {
         label="Tháng"
         value={month}
         onChange={(event) => change({ thang: event.target.value })}
-        options={Object.fromEntries(recentMonths().map((one) => [one, monthText(one)]))}
+        options={Object.fromEntries(billMonths().map((one) => [one, monthText(one)]))}
       />
       <div className="mb-4">
         <Card>

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { DataSource } from 'typeorm'
+import { today } from '../../dates'
 import type { Facts } from './summary'
 
 /** Only reads, across the tables of other features, because the figures need sums of all of them. */
@@ -29,10 +30,10 @@ export class OverviewRepository {
            FROM payments JOIN invoices ON invoices.id = invoice_id
           WHERE payments.property_id = $1 AND (month BETWEEN $2 AND $3 OR paid_on BETWEEN $2 AND $3)
           UNION ALL
-         SELECT (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text, to_char(ended_on, 'YYYY-MM'), -credit
-           FROM (SELECT move_outs.*, ended_on FROM move_outs JOIN leases ON leases.id = lease_id) AS returned
+         SELECT (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::text, to_char(month, 'YYYY-MM'), -credit
+           FROM (SELECT move_outs.*, (date_trunc('month', ended_on) + interval '1 month')::date AS month FROM move_outs JOIN leases ON leases.id = lease_id) AS returned
           WHERE property_id = $1 AND undone_at IS NULL AND credit > 0
-            AND (ended_on BETWEEN $2 AND $3
+            AND (month BETWEEN $2 AND $3
               OR (created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN $2 AND $3)`,
         range,
       ),
@@ -53,15 +54,16 @@ export class OverviewRepository {
     return { bills, money, expenses, stays, rooms }
   }
 
-  /** The newest month whose bills were all sent, or that got money. Otherwise the newest with bills. */
+  /** The newest month that has begun and whose bills were all sent, or that got money. Otherwise the newest with bills. */
   async bestMonth(propertyId: string): Promise<string | null> {
     const [best] = await this.db.query(
       `SELECT to_char(month, 'YYYY-MM') AS month
          FROM (SELECT month, bool_and(sent_at IS NOT NULL) OR bool_or(EXISTS (
                         SELECT FROM payments WHERE invoice_id = invoices.id)) AS is_open
-                 FROM invoices WHERE property_id = $1 AND voided_at IS NULL GROUP BY month) AS months
+                 FROM invoices
+                WHERE property_id = $1 AND voided_at IS NULL AND month <= $2 GROUP BY month) AS months
         ORDER BY is_open DESC, month DESC LIMIT 1`,
-      [propertyId],
+      [propertyId, today()],
     )
     return best?.month ?? null
   }

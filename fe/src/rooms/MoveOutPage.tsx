@@ -121,6 +121,8 @@ function Result(props: {
   onStale: () => void
 }) {
   const { deposit, credit, debts, bills, balance } = props.settlement
+  // A bill below zero shows what it gives back itself.
+  const paidBefore = credit + bills.reduce((sum, { total }) => sum + Math.min(0, total), 0)
   const queries = useQueryClient()
   const navigate = useNavigate()
   const confirm = useMutation({
@@ -136,7 +138,7 @@ function Result(props: {
       <p className="mb-3 font-bold text-[32px] tabular-nums leading-tight">{dong(Math.abs(balance))}</p>
       <dl className="divide-y divide-line">
         <Row name="Tiền cọc" amount={deposit} />
-        {credit > 0 && <Row name="Tiền từng đóng dư" amount={credit} />}
+        {paidBefore > 0 && <Row name="Tiền từng đóng dư" amount={paidBefore} />}
         {debts.map(({ month, left }) => (
           <Row key={month} name={`Còn nợ ${monthText(month).toLowerCase()}`} amount={-left} />
         ))}
@@ -151,7 +153,7 @@ function Result(props: {
                 key={`${line.kind}-${line.label}`}
                 className="flex justify-between gap-4 pt-1 text-ink-soft text-small tabular-nums"
               >
-                <span>{[lineName(line), lineDetail(line)].filter(Boolean).join(', ')}</span>
+                <span>{[lineName(line, month), lineDetail(line)].filter(Boolean).join(', ')}</span>
                 <span>{dong(line.amount)}</span>
               </p>
             ))}

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
-import { dong, monthText, spacedNumber } from '../format'
+import { dong, monthText, shortMonth, spacedNumber } from '../format'
 import { Button, ButtonLink } from '../ui/Button'
 import { Checkbox } from '../ui/Checkbox'
 import { Dialog } from '../ui/Dialog'
@@ -12,14 +12,15 @@ import { LoadFailed, Loading, Page } from '../ui/Page'
 import { Select } from '../ui/Select'
 import {
   billingQuery,
+  billMonths,
   highText,
   KIND_NAMES,
   type Kind,
   type ReadingValues,
   type Row,
-  recentMonths,
   toRead,
   UNITS,
+  usedMonth,
 } from './billing'
 import { MeterInput } from './MeterInput'
 import { currentValues, edit, keepMine, takeOther, useQueue, type Waiting, waitingFor } from './queue'
@@ -45,7 +46,7 @@ export function ReadingsPage() {
   const check = `/chot-so/${month}/kiem-tra`
   return (
     <Page
-      title={`Chốt số ${monthText(month).toLowerCase()}`}
+      title={`Chốt số ${monthText(usedMonth(month)).toLowerCase()}`}
       back={only ? check : '/viec'}
       wide={mode === 'list'}
     >
@@ -53,10 +54,10 @@ export function ReadingsPage() {
       {!only && (mode === 'list' || rows.length === 0) && (
         <Select
           name="month"
-          label="Tháng"
+          label="Hóa đơn của"
           value={month}
           onChange={(event) => navigate(`/chot-so/${event.target.value}`, { replace: true })}
-          options={Object.fromEntries(recentMonths().map((one) => [one, monthText(one)]))}
+          options={Object.fromEntries(billMonths().map((one) => [one, monthText(one)]))}
         />
       )}
       {rows.length === 0 ? (
@@ -247,7 +248,9 @@ function Estimate({ month, row }: { month: string; row: Row }) {
       <Facts>
         <Fact label="Điện">{amount('electricity')}</Fact>
         <Fact label="Nước">{amount('water')}</Fact>
-        <Fact label="Tiền tháng này">{saved?.bill ? dong(saved.bill.total) : '–'}</Fact>
+        <Fact label={`Cộng tiền phòng ${shortMonth(month)}`}>
+          {saved?.bill ? dong(saved.bill.total) : '–'}
+        </Fact>
       </Facts>
     </Card>
   )

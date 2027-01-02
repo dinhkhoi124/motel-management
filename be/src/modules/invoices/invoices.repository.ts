@@ -100,9 +100,11 @@ export class InvoicesRepository {
     return this.db.getRepository(Invoice).findOneBy({ propertyId, replacesId: id })
   }
 
-  async lastMonth(propertyId: string): Promise<string | null> {
+  /** Without the first bills of new tenants, which hold the rent only. */
+  async lastMeteredMonth(propertyId: string): Promise<string | null> {
+    const kind = In(['electricity', 'water', 'trash', 'internet'])
     const last = await this.db.getRepository(Invoice).findOne({
-      where: { propertyId, voidedAt: IsNull() },
+      where: { propertyId, voidedAt: IsNull(), lines: { kind } },
       order: { month: 'DESC' },
     })
     return last?.month ?? null
@@ -112,6 +114,7 @@ export class InvoicesRepository {
     const { identifiers } = await tx.insert(Invoice, invoice)
     const invoiceId = identifiers[0]?.id
     const { propertyId } = invoice
+    if (lines.length === 0) return invoiceId
     await tx.insert(
       InvoiceLine,
       lines.map((line, position) => ({ ...line, propertyId, invoiceId, position })),

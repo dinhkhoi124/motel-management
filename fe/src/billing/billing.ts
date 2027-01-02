@@ -16,7 +16,7 @@ export type Reading = ReadingValues & { revision: number }
 export type Kind = 'electricity' | 'water'
 
 export interface Line {
-  kind: 'rent' | 'electricity' | 'water' | 'trash' | 'internet' | 'other' | 'rounding' | 'credit'
+  kind: 'rent' | 'refund' | 'electricity' | 'water' | 'trash' | 'internet' | 'other' | 'rounding' | 'credit'
   label: string | null
   from: number | null
   to: number | null
@@ -26,13 +26,15 @@ export interface Line {
   amount: number
 }
 
-/** One tenant who pays for the month. */
+/** One tenant who gets a bill in the month. */
 export interface Row {
   leaseId: string
   roomId: string
   room: string
   name: string
   leftOn: string | null
+  /** The first bill of a new tenant: only rent, and nothing to read. */
+  isNew: boolean
   from: Record<Kind, number>
   reading: Reading | null
   used: Record<Kind, number | null>
@@ -54,17 +56,22 @@ export const billingQuery = (month: string) =>
     queryFn: () => api<MonthData>('GET', `/billing/${month}`),
   })
 
-/** Near the end of a month people read its meters. Before that, the last month is the one to finish. */
+/** The month whose bills are made now. In the last days of a month, that is the next one. */
 export function billingMonth(date = today()): string {
   const month = date.slice(0, 7)
-  return Number(date.slice(8)) >= 25 ? month : addMonths(month, -1)
+  return Number(date.slice(8)) >= 25 ? addMonths(month, 1) : month
 }
+
+/** A bill holds the rent of its own month, and what was used in the one before. */
+export const usedMonth = (billMonth: string) => addMonths(billMonth, -1)
+
+export const billMonths = () => Array.from({ length: 12 }, (_, ago) => addMonths(billingMonth(), -ago))
 
 export const recentMonths = () => Array.from({ length: 12 }, (_, ago) => addMonths(today().slice(0, 7), -ago))
 
-/** The rooms whose meters somebody has to read. Who left has given their numbers already. */
+/** The rooms whose meters somebody has to read. Who came or left has given their numbers already. */
 export const toRead = (rows: Row[]) =>
-  rows.filter(({ invoice, isLocked, leftOn }) => !invoice && !isLocked && !leftOn)
+  rows.filter(({ invoice, isLocked, leftOn, isNew }) => !invoice && !isLocked && !leftOn && !isNew)
 
 export const KIND_NAMES: Record<Kind, string> = { electricity: 'Điện', water: 'Nước' }
 export const UNITS: Record<Kind, string> = { electricity: 'kWh', water: 'khối' }

@@ -1,6 +1,6 @@
 import { Controller, Get, HttpCode, Post } from '@nestjs/common'
 import { Id } from '../../http/id'
-import { Month } from '../../http/month'
+import { BillMonth } from '../../http/month'
 import { ValidBody } from '../../http/valid-body'
 import { User } from '../auth/auth.decorators'
 import type { CurrentUser } from '../auth/current-user'
@@ -12,7 +12,7 @@ export class InvoicesRoute {
   constructor(private readonly controller: InvoicesController) {}
 
   @Get('month/:month')
-  list(@User() user: CurrentUser, @Month() month: string) {
+  list(@User() user: CurrentUser, @BillMonth() month: string) {
     return this.controller.list(user, month)
   }
 

@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from '../api'
-import { spacedNumber } from '../format'
-import type { Line } from './billing'
+import { shortMonth, spacedNumber } from '../format'
+import { type Line, usedMonth } from './billing'
 
 export interface InvoiceSummary {
   id: string
@@ -35,7 +35,7 @@ export interface Invoice extends InvoiceSummary {
 export interface Payment {
   id: string
   amount: number
-  method: 'cash' | 'transfer' | 'deposit'
+  method: 'cash' | 'transfer' | 'deposit' | 'offset'
   paidOn: string
   isUndone: boolean
 }
@@ -63,6 +63,7 @@ export const invoiceQuery = (id: string) =>
 
 const NAMES: Record<Line['kind'], string> = {
   rent: 'Tiền phòng',
+  refund: 'Trả lại tiền phòng',
   electricity: 'Điện',
   water: 'Nước',
   trash: 'Rác',
@@ -72,12 +73,18 @@ const NAMES: Record<Line['kind'], string> = {
   credit: 'Trừ tiền đóng dư',
 }
 
-export const lineName = ({ kind, label }: Line) => label ?? NAMES[kind]
+/** With the month, because a bill holds the rent of one month and the meters of the other. */
+export function lineName({ kind, label }: Line, billMonth: string): string {
+  if (label) return label
+  if (kind === 'rent') return `${NAMES.rent} ${shortMonth(billMonth)}`
+  const isUsed = ['refund', 'electricity', 'water', 'trash', 'internet'].includes(kind)
+  return isUsed ? `${NAMES[kind]} ${shortMonth(usedMonth(billMonth))}` : NAMES[kind]
+}
 
 /** How the amount came about, such as 1.240 → 1.326, 86 kWh × 3.500đ. */
 export function lineDetail({ kind, from, to, quantity, outOf, unitPrice }: Line): string | null {
   if (quantity === null || unitPrice === null) return null
-  if (kind === 'rent') return `${quantity}/${outOf} ngày × ${spacedNumber(unitPrice)}đ`
+  if (kind === 'rent' || kind === 'refund') return `${quantity}/${outOf} ngày × ${spacedNumber(unitPrice)}đ`
   const unit = kind === 'electricity' ? 'kWh' : 'khối'
   const numbers =
     from === null || to === null ? 'Thay đồng hồ' : `${spacedNumber(from)} → ${spacedNumber(to)}`

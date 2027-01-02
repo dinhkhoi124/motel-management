@@ -1,4 +1,4 @@
-import { billingMonth, type MonthData, type Row, toRead } from '../billing/billing'
+import { billingMonth, type MonthData, type Row, toRead, usedMonth } from '../billing/billing'
 import type { InvoiceSummary } from '../billing/invoices'
 import { addMonths, dateText, dong, monthText, today } from '../format'
 import { endsSoon, type Lease, type RoomSummary } from '../rooms/rooms'
@@ -14,7 +14,7 @@ export interface Task {
 
 export const taskMonths = () => {
   const month = billingMonth()
-  return [addMonths(month, -1), month, addMonths(month, 1)].filter((one) => one <= today())
+  return [addMonths(month, -1), month]
 }
 
 /** What is left to do, the most urgent first. */
@@ -93,20 +93,19 @@ function moneyTasks(unpaid: InvoiceSummary[], unclear: number): Task[] {
 function billingTasks(month: string, rows: Row[]): Task[] {
   const tasks: Task[] = []
   const name = monthText(month).toLowerCase()
-  // The meters of this month are read at its end. Only who has left already pays now.
-  const isOpen = month <= billingMonth()
   const all = toRead(rows)
   const missing = all.filter(({ bill, used }) => !bill && (used.electricity === null || used.water === null))
-  const ready = rows.filter(({ bill }) => bill)
-  if (isOpen && missing.length > 0)
+  // A new tenant pays when they arrive, whatever is left to read in the other rooms.
+  const ready = rows.filter(({ bill, isNew }) => bill && (isNew || missing.length === 0))
+  if (missing.length > 0)
     tasks.push({
-      title: `Chốt số ${name}`,
+      title: `Chốt số ${monthText(usedMonth(month)).toLowerCase()}`,
       detail: `Còn ${missing.length} phòng`,
       button: missing.length < all.length ? 'Nhập tiếp' : 'Bắt đầu',
       to: `/chot-so/${month}`,
       progress: 1 - missing.length / all.length,
     })
-  if (ready.length > 0 && (!isOpen || missing.length === 0))
+  if (ready.length > 0)
     tasks.push({
       title: `Tạo hóa đơn ${name}`,
       detail: `${ready.length} phòng, ${dong(ready.reduce((sum, { bill }) => sum + (bill?.total ?? 0), 0))}`,

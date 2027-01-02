@@ -11,7 +11,7 @@ import { LeasesService, type LeaseWithTerms } from '../leases/leases.service'
 import { type DraftValues, draftView, MetersService } from '../meters/meters.service'
 import { PricesService, type PriceValues } from '../prices/prices.service'
 import { byCode, RoomsService } from '../rooms/rooms.service'
-import { type Bill, calculateBill, line, totalUp } from './bill'
+import { type Bill, calculateBill, line, rentLine, totalUp } from './bill'
 import { BillingRepository } from './billing.repository'
 import { type HighUsage, highUsage } from './usage'
 
@@ -31,7 +31,7 @@ export class BillingService {
 
   /** Everybody who has to pay for the month, with what is known so far and what they would owe. */
   async month(propertyId: string, month: string) {
-    const prices = await this.prices.forMonth(propertyId, month)
+    const prices = await this.pricesFor(propertyId, month)
     const rows = await this.rows(propertyId, month, prices)
     return { hasPrices: prices !== null, rows: rows.map(({ view }) => view) }
   }
@@ -43,7 +43,7 @@ export class BillingService {
     values: DraftValues & { revision: number },
   ) {
     const { propertyId } = by
-    const prices = await this.prices.forMonth(propertyId, month)
+    const prices = await this.pricesFor(propertyId, month)
     const find = async (tx?: EntityManager) =>
       (await this.rows(propertyId, month, prices, tx)).find(({ view }) => view.leaseId === leaseId)?.view ??
       missing()
@@ -52,6 +52,7 @@ export class BillingService {
       await this.rooms.lock(tx, propertyId, roomId)
       const row = await find(tx)
       if (row.invoice || row.isLocked) throw new ConflictException({ code: 'already_billed' })
+      if (row.isNew) throw new ConflictException({ code: 'nothing_used' })
       if (row.leftOn) throw new ConflictException({ code: 'moved_out' })
       await this.meters.saveDraft(tx, by, leaseId, month, values)
       return find(tx)
@@ -68,7 +69,7 @@ export class BillingService {
     bills: { leaseId: string; total: number }[],
   ): Promise<number> {
     const { propertyId } = by
-    const prices = await this.prices.forMonth(propertyId, month)
+    const prices = await this.pricesFor(propertyId, month)
     const before = new Map((await this.rows(propertyId, month, prices)).map((row) => [row.view.leaseId, row]))
     const roomIds = new Set(bills.map(({ leaseId }) => before.get(leaseId)?.view.roomId ?? missing()))
     return this.repository.transaction(async (tx) => {
@@ -94,7 +95,7 @@ export class BillingService {
     })
   }
 
-  /** Every bill that is missing until the month in which the tenant left. `extra` goes on the last one. */
+  /** Every bill that is missing until the month after the tenant left. `extra` goes on the last one. */
   async billUntil(
     tx: EntityManager,
     by: CurrentUser,
@@ -104,7 +105,7 @@ export class BillingService {
   ): Promise<({ id: string; month: string } & Bill)[]> {
     const { propertyId } = by
     const find = async (month: string) => {
-      const prices = await this.prices.forMonth(propertyId, month)
+      const prices = await this.pricesFor(propertyId, month)
       const rows = await this.rows(propertyId, month, prices, tx)
       return { prices, row: rows.find(({ view }) => view.leaseId === leaseId) }
     }
@@ -113,7 +114,7 @@ export class BillingService {
     for (let month = last?.unbilled ?? until; last && month <= until; month = addMonths(month, 1)) {
       const { prices, row } = await find(month)
       if (!row || row.view.invoice) continue
-      if (!prices) throw new ConflictException({ code: 'no_prices' })
+      if (!prices && !row.view.isNew) throw new ConflictException({ code: 'no_prices' })
       const { view, readingId, credit } = row
       if (!view.bill || !readingId) throw new ConflictException({ code: 'later_billed' })
       const bill =
@@ -127,13 +128,18 @@ export class BillingService {
     return made
   }
 
+  /** A bill holds what was used in the month before. */
+  private pricesFor(propertyId: string, month: string): Promise<PriceValues | null> {
+    return this.prices.forMonth(propertyId, addMonths(month, -1))
+  }
+
   private async rows(
     propertyId: string,
     month: string,
     prices: PriceValues | null,
     tx?: EntityManager,
   ): Promise<Row[]> {
-    const leases = await this.leases.during(propertyId, firstDay(month), lastDay(month), tx)
+    const leases = await this.leases.during(propertyId, firstDay(addMonths(month, -1)), lastDay(month), tx)
     const ids = leases.map(({ id }) => id)
     const readings = await this.meters.ofLeases(propertyId, ids, tx)
     const drafts = await this.meters.drafts(propertyId, month, tx)
@@ -171,24 +177,37 @@ function rowOf(known: {
   const { lease, month, prices, readings, draft, invoices, credit } = known
   const invoice = invoices.find((one) => one.month === firstDay(month))
   const before = invoices.filter((one) => one.month < firstDay(month))
-  const from =
-    readings.find(({ id }) => id === before.at(-1)?.readingId) ??
-    readings.find(({ kind }) => kind === 'move_in')
-  if (!from) throw new Error(`Lease ${lease.id} has no first reading`)
-  const first = firstMonth(lease.startedOn, readings.find(({ kind }) => kind === 'move_in') ?? from)
+  const moveIn = readings.find(({ kind }) => kind === 'move_in')
+  const from = readings.find(({ id }) => id === before.at(-1)?.readingId) ?? moveIn
+  if (!from || !moveIn) throw new Error(`Lease ${lease.id} has no first reading`)
+  const first = firstMonth(lease.startedOn, moveIn)
   if (month < first && !invoice) return null
 
+  // A new tenant pays the rent when they arrive, and has used nothing yet.
+  const isNew = month === first && month === lease.startedOn.slice(0, 7)
   // Somebody who left has given their last numbers already.
-  const moveOut = readings.find(({ kind }) => kind === 'move_out')
+  const moveOut = isNew ? moveIn : readings.find(({ kind }) => kind === 'move_out')
   const to = moveOut ? sinceLastBill(moveOut, from) : draft && complete(draft)
   const used = {
     electricity: usedOf('electricity', from, moveOut ?? draft),
     water: usedOf('water', from, moveOut ?? draft),
   }
   const isLocked = invoices.some((one) => one.month > firstDay(month))
-  const isBillable = prices && to && !isLocked && (used.electricity ?? -1) >= 0 && (used.water ?? -1) >= 0
+  const isRead = prices && to && (used.electricity ?? -1) >= 0 && (used.water ?? -1) >= 0
+  const usage = isRead && !isNew ? { prices, from, to } : null
+  const { startedOn, endedOn, terms } = lease
+  const last = addMonths(month, -1)
+  const linesBefore = before.find((one) => one.month === firstDay(last))?.lines
+  // The bill from before this app held the rent of a whole month.
+  const isTakenOver = month === first && !isNew
+  const rentBefore = isTakenOver
+    ? rentLine({ month: last, startedOn, endedOn: null, terms }).amount
+    : (linesBefore?.find(({ kind }) => kind === 'rent')?.amount ?? 0)
+  const input = { month, startedOn, endedOn, terms, usage, rentBefore, credit }
   const usual = (kind: Kind) =>
-    before.flatMap(({ lines = [] }) => lines.find((line) => line.kind === kind)?.quantity ?? 0)
+    before.flatMap(({ lines = [], readingId }) =>
+      readingId === moveIn.id ? [] : (lines.find((line) => line.kind === kind)?.quantity ?? 0),
+    )
   const high = (['electricity', 'water'] as const).flatMap((kind) => {
     const value = used[kind]
     return value === null ? [] : (highUsage(kind, value, usual(kind)) ?? [])
@@ -203,6 +222,8 @@ function rowOf(known: {
       room: lease.room?.code ?? '',
       name: lease.tenant?.name ?? '',
       leftOn: lease.endedOn,
+      /** The first bill of a new tenant, which needs no numbers. */
+      isNew,
       from: { electricity: from.electricity, water: from.water },
       reading: draft && !moveOut ? draftView(draft) : null,
       used,
@@ -211,7 +232,7 @@ function rowOf(known: {
       unbilled: invoice ? null : firstGap(first, month, before),
       /** A later month has a bill, so this one cannot be made any more. */
       isLocked,
-      bill: !invoice && isBillable ? calculateBill({ ...lease, month, prices, from, to, credit }) : null,
+      bill: !invoice && !isLocked && (usage || isNew) ? calculateBill(input) : null,
       invoice: invoice ? { id: invoice.id, total: invoice.total } : null,
     },
   }
@@ -221,14 +242,14 @@ function rowOf(known: {
 const READING_DAY = 25
 
 /**
- * Somebody who already lived there when the app took over has paid until their first reading here. A new tenant
- * owes from the month they arrive.
+ * Somebody who already lived there when the app took over has paid the bill with their first reading here, which
+ * held the rent of the month after it. A new tenant owes from the month they arrive.
  */
 function firstMonth(startedOn: string, { readOn }: MeterReading): string {
   const arrived = startedOn.slice(0, 7)
   const read = readOn.slice(0, 7)
   if (read <= arrived) return arrived
-  return Number(readOn.slice(8)) >= READING_DAY ? addMonths(read, 1) : read
+  return addMonths(read, Number(readOn.slice(8)) >= READING_DAY ? 2 : 1)
 }
 
 function firstGap(first: string, month: string, before: Invoice[]): string | null {
